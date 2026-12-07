@@ -29,7 +29,7 @@ class AuditLog
      */
     public static function log(string $action, string $entity, ?int $entityId = null, array $details = []): bool
     {
-        $app = Flight::app();
+        $app = \Flight::app();
         $db = $app->db();
         
         $userId = null;
@@ -40,16 +40,19 @@ class AuditLog
         
         $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
         $detailsJson = !empty($details) ? json_encode($details) : null;
-        
+
         try {
-            $db->insert('audit_logs', [
-                'user_id' => $userId,
-                'action' => $action,
-                'entite' => $entity,
-                'entite_id' => $entityId,
-                'details' => $detailsJson,
-                'ip' => $ip,
-                'created_at' => date('Y-m-d H:i:s')
+            $stmt = $db->prepare(
+                'INSERT INTO audit_logs (user_id, action, entite, entite_id, details, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $userId,
+                $action,
+                $entity,
+                $entityId,
+                $detailsJson,
+                $ip,
+                date('Y-m-d H:i:s')
             ]);
             
             return true;

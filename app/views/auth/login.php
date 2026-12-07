@@ -1,4 +1,14 @@
-<?php use app\core\Flash; ?>
+<?php
+use app\core\Flash;
+
+// Nettoyer la session si l'utilisateur n'est pas connecte
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+if (!isset($_SESSION['user'])) {
+    $_SESSION = [];
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -8,13 +18,19 @@
 </head>
 <body>
     <h1>Connexion</h1>
-    
+
+    <?php if (isset($_GET['logout']) && $_GET['logout'] === '1'): ?>
+        <div style="color: green;">
+            Vous avez ete deconnecte.
+        </div>
+    <?php endif; ?>
+
     <?php if (Flash::has('error')): ?>
         <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>
-    
+
     <?php if (Flash::has('success')): ?>
         <div style="color: green;">
             <?= e(Flash::get('success')) ?>

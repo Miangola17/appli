@@ -78,13 +78,15 @@ class EmpruntController
                      WHERE e.deleted_at IS NULL
                      $userCondition $searchCondition $statutCondition $enRetardCondition";
 
-        $total = $this->app->db()->fetchOne($countSql, $params)['count'];
+        $stmt = $this->app->db()->prepare($countSql);
+        $stmt->execute($params);
+        $total = $stmt->fetch()['count'];
         $totalPages = ceil($total / $perPage);
 
         // Recuperer les emprunts
         $sql = "SELECT e.*, a.nom as adherent_nom, a.prenom as adherent_prenom, a.numero_carte,
                        u.nom as bibliothecaire_nom,
-                       GROUP_CONCAT(l.titre, ' (', le.quantite, ')') as livres
+                       group_concat(l.titre || ' (' || le.quantite || ')', ', ') as livres
                 FROM emprunts e
                 JOIN adherents a ON e.adherent_id = a.id
                 JOIN lignes_emprunt le ON e.id = le.emprunt_id
@@ -99,7 +101,9 @@ class EmpruntController
         $params[] = $perPage;
         $params[] = $offset;
 
-        $emprunts = $this->app->db()->fetchAll($sql, $params);
+        $stmt = $this->app->db()->prepare($sql);
+        $stmt->execute($params);
+        $emprunts = $stmt->fetchAll();
 
         // Marquer les emprunts en retard
         foreach ($emprunts as &$emprunt) {
@@ -113,7 +117,8 @@ class EmpruntController
             'total' => $total,
             'search' => $search,
             'statut' => $statut,
-            'en_retard' => $enRetard
+            'en_retard' => $enRetard,
+            'csrf_token' => Csrf::get()
         ]);
     }
 
@@ -130,16 +135,17 @@ class EmpruntController
             $params[] = Auth::id();
         }
 
-        $emprunt = $this->app->db()->fetchOne(
+        $stmt = $this->app->db()->prepare(
             "SELECT e.*, a.nom as adherent_nom, a.prenom as adherent_prenom, a.numero_carte,
                     a.email as adherent_email, a.telephone as adherent_telephone,
                     u.nom as bibliothecaire_nom
              FROM emprunts e
              JOIN adherents a ON e.adherent_id = a.id
              LEFT JOIN users u ON e.user_id = u.id
-             WHERE e.id = ? AND e.deleted_at IS NULL $userCondition",
-            $params
+             WHERE e.id = ? AND e.deleted_at IS NULL $userCondition"
         );
+        $stmt->execute($params);
+        $emprunt = $stmt->fetch();
 
         if (!$emprunt) {
             Flash::error('Emprunt introuvable.');
@@ -148,13 +154,14 @@ class EmpruntController
         }
 
         // Recuperer les lignes d'emprunt
-        $lignes = $this->app->db()->fetchAll(
+        $stmt = $this->app->db()->prepare(
             "SELECT le.*, l.titre, l.auteur, l.isbn
              FROM lignes_emprunt le
              JOIN livres l ON le.livre_id = l.id
-             WHERE le.emprunt_id = ?",
-            [$id]
+             WHERE le.emprunt_id = ?"
         );
+        $stmt->execute([$id]);
+        $lignes = $stmt->fetchAll();
 
         $emprunt['en_retard'] = EmpruntHelper::estEnRetard($emprunt);
         $emprunt['jours_retard'] = EmpruntHelper::joursRetard($emprunt);
@@ -171,20 +178,24 @@ class EmpruntController
     public function create(): void
     {
         // Recuperer les adherents actifs
-        $adherents = $this->app->db()->fetchAll(
+        $stmt = $this->app->db()->prepare(
             "SELECT id, numero_carte, nom, prenom, email
              FROM adherents
              WHERE deleted_at IS NULL
              ORDER BY nom, prenom"
         );
+        $stmt->execute();
+        $adherents = $stmt->fetchAll();
 
         // Recuperer les livres disponibles
-        $livres = $this->app->db()->fetchAll(
+        $stmt = $this->app->db()->prepare(
             "SELECT id, isbn, titre, auteur, categorie_id, nb_disponibles
              FROM livres
              WHERE deleted_at IS NULL AND nb_disponibles > 0
              ORDER BY titre"
         );
+        $stmt->execute();
+        $livres = $stmt->fetchAll();
 
         $this->app->render('emprunts/create', [
             'adherents' => $adherents,
@@ -205,8 +216,9 @@ class EmpruntController
         $quantites = $this->app->request()->data['quantites'] ?? [];
 
         // Validation
-        $validator = new Validator();
-        $validator->required('adherent_id', $adherentId);
+        $data = ['adherent_id' => $adherentId];
+        $validator = new Validator($data);
+        $validator->required('adherent_id');
 
         if ($validator->fails()) {
             Flash::error('Veuillez selectionner un adherent.');
@@ -222,10 +234,11 @@ class EmpruntController
         }
 
         // Verifier l'adherent
-        $adherent = $this->app->db()->fetchOne(
-            'SELECT id FROM adherents WHERE id = ? AND deleted_at IS NULL',
-            [$adherentId]
+        $stmt = $this->app->db()->prepare(
+            'SELECT id FROM adherents WHERE id = ? AND deleted_at IS NULL'
         );
+        $stmt->execute([$adherentId]);
+        $adherent = $stmt->fetch();
 
         if (!$adherent) {
             Flash::error('Adherent introuvable.');
@@ -241,14 +254,17 @@ class EmpruntController
             $dateEmprunt = date('Y-m-d');
             $dateRetourPrevue = date('Y-m-d', strtotime('+14 days'));
 
-            $this->app->db()->insert('emprunts', [
-                'adherent_id' => $adherentId,
-                'user_id' => Auth::id(),
-                'date_emprunt' => $dateEmprunt,
-                'date_retour_prevue' => $dateRetourPrevue,
-                'statut' => 'en_cours',
-                'created_at' => date('Y-m-d H:i:s'),
-                'updated_at' => date('Y-m-d H:i:s')
+            $stmt = $this->app->db()->prepare(
+                'INSERT INTO emprunts (adherent_id, user_id, date_emprunt, date_retour_prevue, statut, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $adherentId,
+                Auth::id(),
+                $dateEmprunt,
+                $dateRetourPrevue,
+                'en_cours',
+                date('Y-m-d H:i:s'),
+                date('Y-m-d H:i:s')
             ]);
 
             $empruntId = $this->app->db()->lastInsertId();
@@ -256,30 +272,29 @@ class EmpruntController
             // Creer les lignes d'emprunt
             foreach ($livresIds as $index => $livreId) {
                 $quantite = (int)($quantites[$index] ?? 1);
-                
+
                 // Verifier la disponibilite
-                $livre = $this->app->db()->fetchOne(
-                    'SELECT nb_disponibles FROM livres WHERE id = ?',
-                    [$livreId]
+                $stmt = $this->app->db()->prepare(
+                    'SELECT nb_disponibles FROM livres WHERE id = ?'
                 );
+                $stmt->execute([$livreId]);
+                $livre = $stmt->fetch();
 
                 if (!$livre || $livre['nb_disponibles'] < $quantite) {
                     throw new \Exception('Stock insuffisant pour un des livres.');
                 }
 
                 // Inserer la ligne
-                $this->app->db()->insert('lignes_emprunt', [
-                    'emprunt_id' => $empruntId,
-                    'livre_id' => $livreId,
-                    'quantite' => $quantite,
-                    'rendu' => 0
-                ]);
+                $stmt = $this->app->db()->prepare(
+                    'INSERT INTO lignes_emprunt (emprunt_id, livre_id, quantite, rendu) VALUES (?, ?, ?, ?)'
+                );
+                $stmt->execute([$empruntId, $livreId, $quantite, 0]);
 
                 // Mettre a jour le stock
-                $this->app->db()->execute(
-                    'UPDATE livres SET nb_disponibles = nb_disponibles - ? WHERE id = ?',
-                    [$quantite, $livreId]
+                $stmt = $this->app->db()->prepare(
+                    'UPDATE livres SET nb_disponibles = nb_disponibles - ? WHERE id = ?'
                 );
+                $stmt->execute([$quantite, $livreId]);
             }
 
             // Logger l'action
@@ -307,10 +322,11 @@ class EmpruntController
     {
         Csrf::check();
 
-        $emprunt = $this->app->db()->fetchOne(
-            'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL',
-            [$id, 'en_cours']
+        $stmt = $this->app->db()->prepare(
+            'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL'
         );
+        $stmt->execute([$id, 'en_cours']);
+        $emprunt = $stmt->fetch();
 
         if (!$emprunt) {
             Flash::error('Emprunt introuvable ou deja retourne.');
@@ -330,29 +346,30 @@ class EmpruntController
 
         try {
             // Marquer toutes les lignes comme rendues
-            $this->app->db()->execute(
-                'UPDATE lignes_emprunt SET rendu = 1 WHERE emprunt_id = ?',
-                [$id]
+            $stmt = $this->app->db()->prepare(
+                'UPDATE lignes_emprunt SET rendu = 1 WHERE emprunt_id = ?'
             );
+            $stmt->execute([$id]);
 
             // Restituer le stock
-            $lignes = $this->app->db()->fetchAll(
-                'SELECT livre_id, quantite FROM lignes_emprunt WHERE emprunt_id = ?',
-                [$id]
+            $stmt = $this->app->db()->prepare(
+                'SELECT livre_id, quantite FROM lignes_emprunt WHERE emprunt_id = ?'
             );
+            $stmt->execute([$id]);
+            $lignes = $stmt->fetchAll();
 
             foreach ($lignes as $ligne) {
-                $this->app->db()->execute(
-                    'UPDATE livres SET nb_disponibles = nb_disponibles + ? WHERE id = ?',
-                    [$ligne['quantite'], $ligne['livre_id']]
+                $stmt = $this->app->db()->prepare(
+                    'UPDATE livres SET nb_disponibles = nb_disponibles + ? WHERE id = ?'
                 );
+                $stmt->execute([$ligne['quantite'], $ligne['livre_id']]);
             }
 
             // Mettre a jour l'emprunt
-            $this->app->db()->execute(
-                'UPDATE emprunts SET statut = ?, date_retour_effective = ?, updated_at = ? WHERE id = ?',
-                ['rendu', date('Y-m-d'), date('Y-m-d H:i:s'), $id]
+            $stmt = $this->app->db()->prepare(
+                'UPDATE emprunts SET statut = ?, date_retour_effective = ?, updated_at = ? WHERE id = ?'
             );
+            $stmt->execute(['rendu', date('Y-m-d'), date('Y-m-d H:i:s'), $id]);
 
             // Logger l'action
             AuditLog::log('update', 'emprunt', $id, ['action' => 'return']);
@@ -376,10 +393,11 @@ class EmpruntController
     {
         Csrf::check();
 
-        $emprunt = $this->app->db()->fetchOne(
-            'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL',
-            [$id, 'en_cours']
+        $stmt = $this->app->db()->prepare(
+            'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL'
         );
+        $stmt->execute([$id, 'en_cours']);
+        $emprunt = $stmt->fetch();
 
         if (!$emprunt) {
             Flash::error('Emprunt introuvable ou deja annule.');
@@ -399,23 +417,24 @@ class EmpruntController
 
         try {
             // Restituer le stock
-            $lignes = $this->app->db()->fetchAll(
-                'SELECT livre_id, quantite FROM lignes_emprunt WHERE emprunt_id = ?',
-                [$id]
+            $stmt = $this->app->db()->prepare(
+                'SELECT livre_id, quantite FROM lignes_emprunt WHERE emprunt_id = ?'
             );
+            $stmt->execute([$id]);
+            $lignes = $stmt->fetchAll();
 
             foreach ($lignes as $ligne) {
-                $this->app->db()->execute(
-                    'UPDATE livres SET nb_disponibles = nb_disponibles + ? WHERE id = ?',
-                    [$ligne['quantite'], $ligne['livre_id']]
+                $stmt = $this->app->db()->prepare(
+                    'UPDATE livres SET nb_disponibles = nb_disponibles + ? WHERE id = ?'
                 );
+                $stmt->execute([$ligne['quantite'], $ligne['livre_id']]);
             }
 
             // Marquer l'emprunt comme annule (suppression logique)
-            $this->app->db()->execute(
-                'UPDATE emprunts SET statut = ?, deleted_at = ?, updated_at = ? WHERE id = ?',
-                ['annule', date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), $id]
+            $stmt = $this->app->db()->prepare(
+                'UPDATE emprunts SET statut = ?, deleted_at = ?, updated_at = ? WHERE id = ?'
             );
+            $stmt->execute(['annule', date('Y-m-d H:i:s'), date('Y-m-d H:i:s'), $id]);
 
             // Logger l'action
             AuditLog::log('delete', 'emprunt', $id, ['action' => 'cancel']);

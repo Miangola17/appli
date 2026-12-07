@@ -14,8 +14,8 @@ $empruntController = new EmpruntController($app);
 // Les roles autorises : administrateur, gestionnaire, bibliothecaire (utilisateur)
 $router->group('/emprunts', function() use ($router, $empruntController) {
     $router->get('/', [$empruntController, 'index']);
-    $router->get('/@id', [$empruntController, 'show']);
     $router->get('/nouveau', [$empruntController, 'create']);
+    $router->get('/@id', [$empruntController, 'show']);
     $router->post('/', [$empruntController, 'store']);
     $router->post('/@id/retour', [$empruntController, 'return']);
     $router->post('/@id/annuler', [$empruntController, 'cancel']);

@@ -62,6 +62,7 @@ class Flash
         }
         
         // Retourner le premier message ou le tableau complet
+        $filtered = array_values($filtered);
         return count($filtered) > 0 ? $filtered[0]['message'] : '';
     }
 
