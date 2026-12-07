@@ -36,14 +36,24 @@ class EmpruntController
         $perPage = 10;
         $offset = ($page - 1) * $perPage;
 
+        // Filtre pour les bibliothecaires : ne voir que leurs propres emprunts
+        $userCondition = '';
+        if (Auth::hasAnyRole(['utilisateur'])) {
+            $userCondition = 'AND e.user_id = ?';
+        }
+
         // Recherche
         $search = $this->app->request()->query['search'] ?? '';
         $searchCondition = '';
         $params = [];
 
+        if (Auth::hasAnyRole(['utilisateur'])) {
+            $params[] = Auth::id();
+        }
+
         if ($search) {
             $searchCondition = 'AND (a.nom LIKE ? OR a.prenom LIKE ? OR l.titre LIKE ?)';
-            $params = ["%$search%", "%$search%", "%$search%"];
+            $params = array_merge($params, ["%$search%", "%$search%", "%$search%"]);
         }
 
         // Filtres
@@ -66,7 +76,7 @@ class EmpruntController
                      JOIN lignes_emprunt le ON e.id = le.emprunt_id
                      JOIN livres l ON le.livre_id = l.id
                      WHERE e.deleted_at IS NULL
-                     $searchCondition $statutCondition $enRetardCondition";
+                     $userCondition $searchCondition $statutCondition $enRetardCondition";
 
         $total = $this->app->db()->fetchOne($countSql, $params)['count'];
         $totalPages = ceil($total / $perPage);
@@ -81,7 +91,7 @@ class EmpruntController
                 JOIN livres l ON le.livre_id = l.id
                 LEFT JOIN users u ON e.user_id = u.id
                 WHERE e.deleted_at IS NULL
-                $searchCondition $statutCondition $enRetardCondition
+                $userCondition $searchCondition $statutCondition $enRetardCondition
                 GROUP BY e.id
                 ORDER BY e.date_emprunt DESC
                 LIMIT ? OFFSET ?";
@@ -112,6 +122,14 @@ class EmpruntController
      */
     public function show(int $id): void
     {
+        // Filtre pour les bibliothecaires : ne voir que leurs propres emprunts
+        $userCondition = '';
+        $params = [$id];
+        if (Auth::hasAnyRole(['utilisateur'])) {
+            $userCondition = 'AND e.user_id = ?';
+            $params[] = Auth::id();
+        }
+
         $emprunt = $this->app->db()->fetchOne(
             "SELECT e.*, a.nom as adherent_nom, a.prenom as adherent_prenom, a.numero_carte,
                     a.email as adherent_email, a.telephone as adherent_telephone,
@@ -119,8 +137,8 @@ class EmpruntController
              FROM emprunts e
              JOIN adherents a ON e.adherent_id = a.id
              LEFT JOIN users u ON e.user_id = u.id
-             WHERE e.id = ? AND e.deleted_at IS NULL",
-            [$id]
+             WHERE e.id = ? AND e.deleted_at IS NULL $userCondition",
+            $params
         );
 
         if (!$emprunt) {
@@ -301,7 +319,7 @@ class EmpruntController
         }
 
         // Verifier que l'utilisateur peut modifier cet emprunt
-        if (Auth::hasRole(['utilisateur']) && $emprunt['user_id'] !== Auth::id()) {
+        if (Auth::hasAnyRole(['utilisateur']) && $emprunt['user_id'] !== Auth::id()) {
             Flash::error('Vous ne pouvez pas retourner un emprunt enregistre par un autre bibliothecaire.');
             $this->app->redirect('/emprunts');
             return;
@@ -370,7 +388,7 @@ class EmpruntController
         }
 
         // Verifier que l'utilisateur peut modifier cet emprunt
-        if (Auth::hasRole(['utilisateur']) && $emprunt['user_id'] !== Auth::id()) {
+        if (Auth::hasAnyRole(['utilisateur']) && $emprunt['user_id'] !== Auth::id()) {
             Flash::error('Vous ne pouvez pas annuler un emprunt enregistre par un autre bibliothecaire.');
             $this->app->redirect('/emprunts');
             return;
