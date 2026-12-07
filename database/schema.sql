@@ -1,8 +1,8 @@
--- Schema de la base de données pour l'application de gestion de bibliothèque
+-- Schema de la base de donnees pour l'application de gestion de bibliotheque
 -- Base : SQLite
 -- Auteurs : Miangola et Sandria
 
--- Activer les clés étrangères
+-- Activer les cles etrangeres
 PRAGMA foreign_keys = ON;
 
 -- Table users (comptes utilisateurs)
@@ -99,7 +99,7 @@ CREATE TABLE audit_logs (
     FOREIGN KEY (user_id) REFERENCES users(id)
 );
 
--- Table password_resets (réinitialisation mot de passe)
+-- Table password_resets (reinitialisation mot de passe)
 CREATE TABLE password_resets (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER NOT NULL,
@@ -117,7 +117,7 @@ CREATE TABLE login_attempts (
     date TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
--- Index pour optimiser les requêtes
+-- Index pour optimiser les requetes
 CREATE INDEX idx_livres_titre ON livres(titre);
 CREATE INDEX idx_livres_auteur ON livres(auteur);
 CREATE INDEX idx_livres_categorie_id ON livres(categorie_id);
