@@ -37,18 +37,41 @@ $config = require('config.php');
  * service, or if you should create a new instance of the service every time you need it.
  * That's a discussion for another day. Suffice to say, that Flight has a basic concept
  * of a services container by registering classes to the Engine class.
- */ 
+ */
 require('services.php');
+
+// Load global helpers (e(), attr(), js(), url(), asset(), etc.)
+$helpersFile = __DIR__ . $ds . '..' . $ds . 'core' . $ds . 'helpers.php';
+if (file_exists($helpersFile)) {
+    require $helpersFile;
+}
 
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
 
-// Helper function for HTML escaping
-if (!function_exists('e')) {
-    function e($string): string {
-        return htmlspecialchars($string ?? '', ENT_QUOTES, 'UTF-8');
-    }
-}
+// Page 404 personnalisée
+Flight::map('notFound', function() use ($app) {
+    $app->render('layout', [
+        'title' => 'Page non trouvée',
+        'contentView' => 'errors/404',
+        'contentData' => [],
+        'flashMessages' => []
+    ]);
+});
+
+// Gestion globale des erreurs (page 500)
+Flight::map('error', function(\Throwable $e) use ($app) {
+    // Logger l'erreur
+    error_log('Erreur: ' . $e->getMessage() . ' dans ' . $e->getFile() . ':' . $e->getLine());
+
+    // Desactiver l'affichage des erreurs en production
+    ini_set('display_errors', 0);
+    ini_set('display_startup_errors', 0);
+    error_reporting(E_ALL);
+
+    // Afficher la page 500
+    $app->render('errors/500');
+});
 
 /*
  * Load all route files automatically from app/routes/ directory.
