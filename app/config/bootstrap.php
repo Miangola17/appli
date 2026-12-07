@@ -43,6 +43,13 @@ require('services.php');
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
 
+// Helper function for HTML escaping
+if (!function_exists('e')) {
+    function e($string): string {
+        return htmlspecialchars($string ?? '', ENT_QUOTES, 'UTF-8');
+    }
+}
+
 /*
  * Load all route files automatically from app/routes/ directory.
  * Each file can define its own routes without editing a common file.

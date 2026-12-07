@@ -14,7 +14,8 @@ use flight\net\Router;
 $router->group('', function(Router $router) use ($app) {
 
 	$router->get('/', function() use ($app) {
-		$app->render('welcome', [ 'message' => 'You are gonna do great things!' ]);
+		// Rediriger vers la page de connexion
+		$app->redirect('/connexion');
 	});
 
 	$router->get('/hello-world/@name', function($name) {
