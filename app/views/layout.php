@@ -18,7 +18,34 @@ $title = $title ?? 'Gestion de bibliothèque';
 $menuConfigFile = __DIR__ . '/../config/menu.php';
 $menuItems = [];
 if (file_exists($menuConfigFile)) {
-    $menuItems = require $menuConfigFile;
+    $allMenuItems = require $menuConfigFile;
+
+    // Récupérer le rôle de l'utilisateur connecté
+    $userRole = null;
+    if (class_exists('app\core\Auth')) {
+        $user = \app\core\Auth::user();
+        if ($user !== null) {
+            $userRole = $user['role'] ?? null;
+        }
+    }
+
+    // Filtrer le menu selon le rôle
+    foreach ($allMenuItems as $item) {
+        $requiredRole = $item['role'] ?? null;
+
+        // Si aucun rôle requis: visible par tous
+        if ($requiredRole === null) {
+            $menuItems[] = $item;
+        }
+        // Si rôle 'visiteur': visible seulement si non connecté
+        elseif ($requiredRole === 'visiteur' && $userRole === null) {
+            $menuItems[] = $item;
+        }
+        // Si rôle spécifique: visible si l'utilisateur a ce rôle OU si admin
+        elseif ($userRole === $requiredRole || $userRole === 'administrateur') {
+            $menuItems[] = $item;
+        }
+    }
 }
 
 $flashMessages = $flashMessages ?? [];
