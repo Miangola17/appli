@@ -49,14 +49,17 @@ class AdminUserController
         $offset = ($page - 1) * $perPage;
 
         // Compter le total
-        $total = $this->app->db()->fetchOne('SELECT COUNT(*) as count FROM users')['count'];
+        $stmt = $this->app->db()->prepare('SELECT COUNT(*) as count FROM users');
+        $stmt->execute();
+        $total = $stmt->fetch()['count'];
         $totalPages = ceil($total / $perPage);
 
         // Recuperer les utilisateurs
-        $users = $this->app->db()->fetchAll(
-            'SELECT id, nom, email, role, actif, email_verifie, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?',
-            [$perPage, $offset]
+        $stmt = $this->app->db()->prepare(
+            'SELECT id, nom, email, role, actif, email_verifie, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?'
         );
+        $stmt->execute([$perPage, $offset]);
+        $users = $stmt->fetchAll();
 
         $this->app->render('admin/users/index', [
             'users' => $users,
@@ -81,10 +84,11 @@ class AdminUserController
             return;
         }
 
-        $user = $this->app->db()->fetchOne(
-            'SELECT id, nom, email, role FROM users WHERE id = ?',
-            [$id]
+        $stmt = $this->app->db()->prepare(
+            'SELECT id, nom, email, role FROM users WHERE id = ?'
         );
+        $stmt->execute([$id]);
+        $user = $stmt->fetch();
 
         if (!$user) {
             Flash::error('Utilisateur introuvable.');
@@ -124,10 +128,10 @@ class AdminUserController
         }
 
         // Mettre a jour le role
-        $this->app->db()->execute(
-            'UPDATE users SET role = ?, updated_at = ? WHERE id = ?',
-            [$newRole, date('Y-m-d H:i:s'), $id]
+        $stmt = $this->app->db()->prepare(
+            'UPDATE users SET role = ?, updated_at = ? WHERE id = ?'
         );
+        $stmt->execute([$newRole, date('Y-m-d H:i:s'), $id]);
 
         Flash::success('Le role de l\'utilisateur a ete modifie.');
         $this->app->redirect('/admin/utilisateurs');
@@ -148,10 +152,11 @@ class AdminUserController
             return;
         }
 
-        $user = $this->app->db()->fetchOne(
-            'SELECT id, nom, actif FROM users WHERE id = ?',
-            [$id]
+        $stmt = $this->app->db()->prepare(
+            'SELECT id, nom, actif FROM users WHERE id = ?'
         );
+        $stmt->execute([$id]);
+        $user = $stmt->fetch();
 
         if (!$user) {
             Flash::error('Utilisateur introuvable.');
@@ -161,10 +166,10 @@ class AdminUserController
 
         // Inverser l'etat
         $newStatus = $user['actif'] ? 0 : 1;
-        $this->app->db()->execute(
-            'UPDATE users SET actif = ?, updated_at = ? WHERE id = ?',
-            [$newStatus, date('Y-m-d H:i:s'), $id]
+        $stmt = $this->app->db()->prepare(
+            'UPDATE users SET actif = ?, updated_at = ? WHERE id = ?'
         );
+        $stmt->execute([$newStatus, date('Y-m-d H:i:s'), $id]);
 
         $message = $newStatus ? 'Le compte a ete active.' : 'Le compte a ete desactive.';
         Flash::success($message);

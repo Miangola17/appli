@@ -220,6 +220,7 @@ class AuthController
 
         // Connecter l'utilisateur
         session_regenerate_id(true);
+        $_SESSION['user'] = $user;
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_email'] = $user['email'];
         $_SESSION['user_nom'] = $user['nom'];
@@ -227,7 +228,13 @@ class AuthController
         $_SESSION['last_activity'] = time();
 
         Flash::success('Bienvenue, ' . htmlspecialchars($user['nom']) . ' !');
-        $this->app->redirect('/');
+
+        // Redirection selon le role
+        if ($user['role'] === 'administrateur') {
+            $this->app->redirect('/admin/utilisateurs');
+        } else {
+            $this->app->redirect('/emprunts');
+        }
     }
 
     /**
@@ -236,11 +243,30 @@ class AuthController
     public function logout(): void
     {
         // Detruire la session
+        if (session_status() === PHP_SESSION_NONE) {
+            session_start();
+        }
+
         $_SESSION = [];
+
+        // Supprimer le cookie de session
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
+
         session_destroy();
 
-        Flash::success('Vous avez ete deconnecte.');
-        $this->app->redirect('/connexion');
+        // Rediriger sans message flash pour eviter les problemes de session
+        $this->app->redirect('/connexion?logout=1');
     }
 
     /**
