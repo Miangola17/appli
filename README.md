@@ -10,6 +10,7 @@ This document provides guidelines and best practices for structuring and develop
 
 ## Installation
 
+
 Run this command from the directory in which you want to install your new Flight PHP application. (this will require PHP 7.4 or newer)
 
 ```bash
@@ -106,5 +107,3 @@ project-root/
 
 > _Predefined instructions for AI tools are included in this skeleton, making it easier for AI assistants to understand and help you with this structure._
 
-## Do it!
-That's it! Go build something flipping sweet!
