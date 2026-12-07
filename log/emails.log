@@ -1,0 +1,14 @@
+[2026-12-07 15:44:33] TO: lisa@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=c3571b131dc01672ea0a035123ba925596655da49c069725b26ae2a81d6b64e8
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque

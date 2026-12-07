@@ -21,8 +21,8 @@ class AuthMiddleware
      */
     public function before(array $params): void
     {
-        $app = Flight::app();
-        
+        $app = \Flight::app();
+
         if (!Auth::check()) {
             Flash::error('Vous devez etre connecte pour acceder a cette page.');
             $app->redirect('/connexion');
