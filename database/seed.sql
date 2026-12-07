@@ -12,15 +12,15 @@ INSERT INTO users (nom, email, password_hash, role, actif, email_verifie, prefer
 ('Administrateur System', 'admin@biblio.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'administrateur', 1, 1, '{"theme":"dark","lang":"fr","lines_per_page":100}', datetime('now'), datetime('now'));
 
 -- Insérer les catégories (5+)
-INSERT INTO categories (nom, description, created_at, updated_at) VALUES
-('Roman', 'Romans de fiction et littérature', datetime('now'), datetime('now')),
-('Science-fiction', 'Livres de science-fiction et fantastique', datetime('now'), datetime('now')),
-('Histoire', 'Ouvrages historiques et biographies', datetime('now'), datetime('now')),
-('Science', 'Livres scientifiques et techniques', datetime('now'), datetime('now')),
-('Jeunesse', 'Livres pour enfants et adolescents', datetime('now'), datetime('now')),
-('Policier', 'Romans policiers et thrillers', datetime('now'), datetime('now')),
-('Philosophie', 'Essais philosophiques', datetime('now'), datetime('now')),
-('Art', 'Livres sur l''art et le design', datetime('now'), datetime('now'));
+INSERT INTO categories (nom, description) VALUES
+('Roman', 'Romans de fiction et littérature'),
+('Science-fiction', 'Livres de science-fiction et fantastique'),
+('Histoire', 'Ouvrages historiques et biographies'),
+('Science', 'Livres scientifiques et techniques'),
+('Jeunesse', 'Livres pour enfants et adolescents'),
+('Policier', 'Romans policiers et thrillers'),
+('Philosophie', 'Essais philosophiques'),
+('Art', 'Livres sur l''art et le design');
 
 -- Insérer les livres (50+)
 -- Pour simplifier, j'en insère 50 avec différentes catégories

@@ -50,6 +50,9 @@ if (file_exists($menuConfigFile)) {
 
 $flashMessages = $flashMessages ?? [];
 
+// Récupérer l'URL courante pour mettre en évidence l'élément actif du menu
+$currentUrl = $_SERVER['REQUEST_URI'] ?? '/';
+
 // Utiliser le helper global e() s'il existe, sinon définir une fonction locale
 if (!function_exists('e')) {
     function e($value): string {
@@ -79,8 +82,10 @@ if (!function_exists('e')) {
 				</a>
 				<nav aria-label="Menu principal">
 					<ul class="main-menu">
-						<?php foreach($menuItems as $item) { ?>
-							<li><a href="<?= e($item['url']) ?>"><?= e($item['label']) ?></a></li>
+						<?php foreach($menuItems as $item) {
+							$isActive = strpos($currentUrl, $item['url']) === 0;
+						?>
+							<li><a href="<?= e($item['url']) ?>" class="<?= $isActive ? 'active' : '' ?>"><?= e($item['label']) ?></a></li>
 						<?php } ?>
 					</ul>
 				</nav>

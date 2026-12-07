@@ -49,6 +49,16 @@ if (file_exists($helpersFile)) {
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();
 
+// Page 404 personnalisée
+Flight::map('notFound', function() use ($app) {
+    $app->render('layout', [
+        'title' => 'Page non trouvée',
+        'contentView' => 'errors/404',
+        'contentData' => [],
+        'flashMessages' => []
+    ]);
+});
+
 /*
  * Load all route files automatically from app/routes/ directory.
  * Each file can define its own routes without editing a common file.

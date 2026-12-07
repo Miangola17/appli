@@ -209,17 +209,17 @@ Pieges a eviter :
 ## 4. Lot Sandria
 
 ### 4.1 Navigation - besoin 3
-- [ ] [S] Routes lisibles, une adresse par ecran (`/adherents`, `/adherents/@id`, `/adherents/nouveau`, `/adherents/@id/modifier`, idem livres et categories, `/tableau-de-bord`)
-- [ ] [S] Page d'accueil : visiteur = presentation + connexion ; connecte = ecran principal du role
-- [ ] [S] Page 404 via `Flight::map('notFound', ...)` avec lien vers l'accueil ; 404 aussi pour un id inexistant
-- [ ] [S] Fil d'Ariane sur les fiches et formulaires
+- [ ok] [S] Routes lisibles, une adresse par ecran (`/adherents`, `/adherents/@id`, `/adherents/nouveau`, `/adherents/@id/modifier`, idem livres et categories, `/tableau-de-bord`)
+- [ ok] [S] Page d'accueil : visiteur = presentation + connexion ; connecte = ecran principal du role
+- [ ok] [S] Page 404 via `Flight::map('notFound', ...)` avec lien vers l'accueil ; 404 aussi pour un id inexistant
+- [ ok] [S] Fil d'Ariane sur les fiches et formulaires
 
 Pieges a eviter :
-- [ ] [S] Menu different selon le role (lit `menu.php` + `Auth::user()`)
+- [ ok] [S] Menu different selon le role (lit `menu.php` + `Auth::user()`)
 - [ ] [S] Retour arriere toujours possible (bouton "Retour", fil d'Ariane, bouton precedent du navigateur)
 - [ ] [S] Aucun lien mort : tester tout le menu avec chaque role
 - [ ] [S] Etat garde au rafraichissement : page, tri, recherche, filtres dans l'URL
-- [ ] [S] Ecrans courants a 2 ou 3 clics maximum ; element actif du menu mis en evidence
+- [ ok] [S] Ecrans courants a 2 ou 3 clics maximum ; element actif du menu mis en evidence
 
 ### 4.2 Adherents (N1) - besoins 4, 5, 6, 7
 - [ ] [S] Liste : pagination, tri, recherche (nom, numero de carte), filtre (adherents avec emprunt en cours)
