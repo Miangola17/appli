@@ -35,32 +35,55 @@ class Flash
     /**
      * Recupere tous les messages flash et les supprime de la session
      * 
-     * @return array
+     * @param string|null $type Optionnel, pour recuperer seulement un type de message
+     * @return array|string
      */
-    public static function get(): array
+    public static function get(?string $type = null)
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
         
-        $messages = $_SESSION['flash'] ?? [];
-        unset($_SESSION['flash']);
+        if ($type === null) {
+            $messages = $_SESSION['flash'] ?? [];
+            unset($_SESSION['flash']);
+            return $messages;
+        }
         
-        return $messages;
+        // Recuperer seulement les messages d'un type specifique
+        $messages = $_SESSION['flash'] ?? [];
+        $filtered = array_filter($messages, fn($m) => $m['type'] === $type);
+        
+        // Supprimer seulement les messages de ce type
+        $_SESSION['flash'] = array_filter($messages, fn($m) => $m['type'] !== $type);
+        
+        if (empty($_SESSION['flash'])) {
+            unset($_SESSION['flash']);
+        }
+        
+        // Retourner le premier message ou le tableau complet
+        return count($filtered) > 0 ? $filtered[0]['message'] : '';
     }
 
     /**
      * Verifie s'il y a des messages flash
      * 
+     * @param string|null $type Optionnel, pour verifier seulement un type de message
      * @return bool
      */
-    public static function has(): bool
+    public static function has(?string $type = null): bool
     {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
         }
         
-        return !empty($_SESSION['flash']);
+        if ($type === null) {
+            return !empty($_SESSION['flash']);
+        }
+        
+        // Verifier s'il y a des messages d'un type specifique
+        $messages = $_SESSION['flash'] ?? [];
+        return !empty(array_filter($messages, fn($m) => $m['type'] === $type));
     }
 
     /**
