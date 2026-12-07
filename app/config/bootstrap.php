@@ -59,6 +59,20 @@ Flight::map('notFound', function() use ($app) {
     ]);
 });
 
+// Gestion globale des erreurs (page 500)
+Flight::map('error', function(\Throwable $e) use ($app) {
+    // Logger l'erreur
+    error_log('Erreur: ' . $e->getMessage() . ' dans ' . $e->getFile() . ':' . $e->getLine());
+
+    // Desactiver l'affichage des erreurs en production
+    ini_set('display_errors', 0);
+    ini_set('display_startup_errors', 0);
+    error_reporting(E_ALL);
+
+    // Afficher la page 500
+    $app->render('errors/500');
+});
+
 /*
  * Load all route files automatically from app/routes/ directory.
  * Each file can define its own routes without editing a common file.

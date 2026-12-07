@@ -9,7 +9,6 @@ Legende :
 - `(N1)`, `(N2)`, `(N3)` = niveau de realisation du cahier des charges (socle, complet, avance)
 - Chaque "piege a eviter" est ecrit comme une tache a verifier : on coche quand c'est garanti dans le code.
 
----
 
 ## 0. Adaptation du cahier des charges au contexte bibliotheque
 
