@@ -8,20 +8,24 @@
 </head>
 <body>
     <h1>Emprunts</h1>
-    
+
+    <p>
+        <a href="/emprunts/nouveau">Nouvel emprunt</a> |
+        <a href="/profil">Profil</a> |
+        <a href="/deconnexion">Deconnexion</a>
+    </p>
+
     <?php if (Flash::has('error')): ?>
         <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>
-    
+
     <?php if (Flash::has('success')): ?>
         <div style="color: green;">
             <?= e(Flash::get('success')) ?>
         </div>
     <?php endif; ?>
-    
-    <p><a href="/emprunts/nouveau">Nouvel emprunt</a></p>
     
     <!-- Recherche et filtres -->
     <form method="GET" action="/emprunts">

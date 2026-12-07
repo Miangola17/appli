@@ -17,6 +17,7 @@ $router->post('/connexion', [$authController, 'handleLogin']);
 
 // Routes protegees (necessitent d'etre connecte)
 $router->group('', function() use ($router, $authController) {
+    $router->get('/deconnexion', [$authController, 'logout']);
     $router->post('/deconnexion', [$authController, 'logout']);
 }, [ AuthMiddleware::class ]);
 
