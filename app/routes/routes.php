@@ -14,7 +14,13 @@ use flight\net\Router;
 $router->group('', function(Router $router) use ($app) {
 
 	$router->get('/', function() use ($app) {
-		$app->render('welcome', [ 'message' => 'You are gonna do great things!' ]);
+		$app->render('layout', [
+			'title' => 'Accueil',
+			'contentView' => 'welcome',
+			'contentData' => [ 'message' => 'Bienvenue dans l\'application de gestion de bibliothèque!' ],
+			'flashMessages' => [],
+			'app' => $app
+		]);
 	});
 
 	$router->get('/hello-world/@name', function($name) {

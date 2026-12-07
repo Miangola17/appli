@@ -7,6 +7,11 @@
 /** @var array<int, array{label: string, url: string, role?: string}> $menuItems */
 /** @var array<int, array{type: string, message: string}> $flashMessages */
 
+// Si $app n'est pas passé en paramètre, utiliser Flight::app()
+if (!isset($app)) {
+    $app = Flight::app();
+}
+
 $title = $title ?? 'Gestion de bibliothèque';
 
 // Charger le menu depuis la configuration
