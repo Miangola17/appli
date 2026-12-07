@@ -37,8 +37,14 @@ $config = require('config.php');
  * service, or if you should create a new instance of the service every time you need it.
  * That's a discussion for another day. Suffice to say, that Flight has a basic concept
  * of a services container by registering classes to the Engine class.
- */ 
+ */
 require('services.php');
+
+// Load global helpers (e(), attr(), js(), url(), asset(), etc.)
+$helpersFile = __DIR__ . $ds . '..' . $ds . 'core' . $ds . 'helpers.php';
+if (file_exists($helpersFile)) {
+    require $helpersFile;
+}
 
 // Whip out the ol' router and we'll pass that to the routes file
 $router = $app->router();

@@ -85,10 +85,15 @@ if (Debugger::$showBar === true && php_sapi_name() !== 'cli') {
 // SQLite Example:
 $dsn = 'sqlite:' . $config['database']['file_path'];
 
-// Register Flight::db() service
+// Register Flight::db() service with proper error handling and foreign keys
 // In development, use PdoQueryCapture to log queries; in production, use PdoWrapper for performance.
 $pdoClass = Debugger::$showBar === true ? PdoQueryCapture::class : PdoWrapper::class;
-$app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ]);
+$app->register('db', $pdoClass, [ $dsn, $config['database']['user'] ?? null, $config['database']['password'] ?? null ], function($db) {
+    // Enable exceptions on errors
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    // Enable foreign keys (SQLite specific)
+    $db->exec('PRAGMA foreign_keys = ON');
+});
 
 /**********************************************
  *         Third-Party Integrations           *

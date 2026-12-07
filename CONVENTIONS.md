@@ -115,8 +115,11 @@ app/views/
 - Utiliser Flight::db() pour l'acces a la base
 
 ### Regle "en retard"
-- Utiliser EmpruntHelper::sqlEnRetard() dans les requetes
-- Utiliser EmpruntHelper::estEnRetard($emprunt) pour verifier un emprunt
+- Definition SQL: `statut = 'en_cours' AND date_retour_prevue < date('now')`
+- Utiliser cette regle dans:
+  - La liste des emprunts (filtre "en retard")
+  - Le tableau de bord (indicateur d'emprunts en retard)
+- Exemple de requete: `SELECT * FROM emprunts WHERE statut = 'en_cours' AND date_retour_prevue < date('now')`
 
 ## Audit
 

@@ -92,18 +92,18 @@ Fichiers communs (crees en phase 0, un seul proprietaire chacun) :
 
 ### 1.4 Contrats fixes en phase 0 (pour ne pas s'attendre)
 
-- [ ] [M] `AuditLog::log($action, $entite, $id, $details)` existe des la phase 0 (il ecrit deja dans la table). Sandria l'appelle dans ses ecrans, Miangola fait la page Journal plus tard
-- [ ] [M] Tout le monde utilise `deleted_at` pour la suppression logique : la corbeille de Miangola lit les tables directement, Sandria n'a rien a ajouter
-- [ ] [S] `ListQuery` et les partials (pagination, etat vide, fil d'Ariane, messages) existent des la phase 0 : Miangola les utilise pour la liste des emprunts
-- [ ] [M+S] Noms des routes et des tables figes (voir 1.2 et section 2)
+- [x] [M] `AuditLog::log($action, $entite, $id, $details)` existe des la phase 0 (il ecrit deja dans la table). Sandria l'appelle dans ses ecrans, Miangola fait la page Journal plus tard
+- [x] [M] Tout le monde utilise `deleted_at` pour la suppression logique : la corbeille de Miangola lit les tables directement, Sandria n'a rien a ajouter
+- [x] [S] `ListQuery` et les partials (pagination, etat vide, fil d'Ariane, messages) existent des la phase 0 : Miangola les utilise pour la liste des emprunts
+- [x] [M+S] Noms des routes et des tables figes (voir 1.2 et section 2)
 
 ---
 
 ## 2. Phase 0 - Socle commun 
 
 ### 2.1 A faire ensemble [M+S] (une seance)
-- [ ] [M+S] Valider le vocabulaire (section 0) et le tableau des droits par role et par action (exige par le cahier)
-- [ ] [M+S] Decider le modele de donnees : attributs, types, cles, contraintes
+- [x] [M+S] Valider le vocabulaire (section 0) et le tableau des droits par role et par action (exige par le cahier)
+- [x] [M+S] Decider le modele de donnees : attributs, types, cles, contraintes
   - `users` : id, nom, email (UNIQUE), password_hash, role (CHECK), actif, email_verifie, preferences, created_at, updated_at
   - `adherents` : id, numero_carte (UNIQUE), nom, prenom, email, telephone, adresse, date_inscription, created_at, updated_at, deleted_at
   - `categories` : id, nom (UNIQUE), description, deleted_at
@@ -112,28 +112,28 @@ Fichiers communs (crees en phase 0, un seul proprietaire chacun) :
   - `lignes_emprunt` : id, emprunt_id (FK, ON DELETE CASCADE), livre_id (FK), quantite (CHECK > 0), rendu
   - `audit_logs` : id, user_id, action, entite, entite_id, details, ip, created_at
   - `password_resets` (token hashe, expiration), `login_attempts` (email, ip, date)
-- [ ] [M+S] Definir une seule regle "en retard" (ex : `statut = 'en_cours' AND date_retour_prevue < date('now')`) utilisee par la liste des emprunts ET le tableau de bord
-- [ ] [M+S] Conventions : nommage, format des routes, format des commits, structure des vues
+- [x] [M+S] Definir une seule regle "en retard" (ex : `statut = 'en_cours' AND date_retour_prevue < date('now')`) utilisee par la liste des emprunts ET le tableau de bord
+- [x] [M+S] Conventions : nommage, format des routes, format des commits, structure des vues
 
 ### 2.2 Miangola, en parallele
-- [ ] [M] Depot Git, Composer, FlightPHP (`composer require flightphp/core`), structure MVC, `.gitignore`
-- [ ] [M] Seul `public/` est expose ; la base `.sqlite` est dans `storage/`
-- [ ] [M] Connexion PDO SQLite : `ERRMODE_EXCEPTION`, `PRAGMA foreign_keys = ON` a chaque connexion, requetes preparees partout
-- [ ] [M] `.env` pour les secrets (non versionne) + `.env.example`
-- [ ] [M] `bootstrap.php` qui inclut automatiquement tous les fichiers `app/routes/*.php`
-- [ ] [M] `database/schema.sql` + index (titre, auteur, categorie_id, adherent_id, statut, date_emprunt, deleted_at)
-- [ ] [M] `Auth`, middlewares (connexion requise, role requis), `Csrf`, `Flash`, `Validator`, `AuditLog::log()`
-- [ ] [M] Commande pour recreer la base de zero (documentee dans le README)
+- [x] [M] Depot Git, Composer, FlightPHP (`composer require flightphp/core`), structure MVC, `.gitignore`
+- [x] [M] Seul `public/` est expose ; la base `.sqlite` est dans `storage/`
+- [x] [M] Connexion PDO SQLite : `ERRMODE_EXCEPTION`, `PRAGMA foreign_keys = ON` a chaque connexion, requetes preparees partout
+- [x] [M] `.env` pour les secrets (non versionne) + `.env.example`
+- [x] [M] `bootstrap.php` qui inclut automatiquement tous les fichiers `app/routes/*.php`
+- [x] [M] `database/schema.sql` + index (titre, auteur, categorie_id, adherent_id, statut, date_emprunt, deleted_at)
+- [x] [M] `Auth`, middlewares (connexion requise, role requis), `Csrf`, `Flash`, `Validator`, `AuditLog::log()`
+- [x] [M] Commande pour recreer la base de zero (documentee dans le README)
 
 ### 2.3 Sandria, en parallele
-- [ ] [S] `layout.php` : en-tete, menu, zone de messages flash, pied de page
-- [ ] [S] `menu.php` : toutes les entrees avec le role requis
-- [ ] [S] Partials : pagination, etat "liste vide", fil d'Ariane, en-tete de colonne triable
-- [ ] [S] `ListQuery` : pagination SQL (`LIMIT/OFFSET` + `COUNT`), tri par liste blanche, recherche et filtres lus en GET
-- [ ] [S] Helper d'echappement `e()` (`htmlspecialchars`) utilise dans toutes les vues
-- [ ] [S] CSS de base (grille, espacements, boutons, champs, tableaux, badges, messages)
-- [ ] [S] `database/seed.sql` : un compte par role (mots de passe deja hashes), 5+ categories, 50+ livres, 30+ adherents, 60+ emprunts sur plusieurs mois dont certains en retard
-- [ ] [S] Schema du modele de donnees (image dans le depot)
+- [ ok] [S] `layout.php` : en-tete, menu, zone de messages flash, pied de page
+- [ ok] [S] `menu.php` : toutes les entrees avec le role requis
+- [ok ] [S] Partials : pagination, etat "liste vide", fil d'Ariane, en-tete de colonne triable
+- [ ok] [S] `ListQuery` : pagination SQL (`LIMIT/OFFSET` + `COUNT`), tri par liste blanche, recherche et filtres lus en GET
+- [ ok] [S] Helper d'echappement `e()` (`htmlspecialchars`) utilise dans toutes les vues
+- [ ok] [S] CSS de base (grille, espacements, boutons, champs, tableaux, badges, messages)
+- [ ok] [S] `database/seed.sql` : un compte par role (mots de passe deja hashes), 5+ categories, 50+ livres, 30+ adherents, 60+ emprunts sur plusieurs mois dont certains en retard
+- [ ok] [S] Schema du modele de donnees (image dans le depot)
 
 ### 2.4 Fin de phase 0
 - [ ] [M+S] Tout fusionner dans `main`, verifier que l'appli demarre, qu'on se connecte avec un compte du seed (connexion minimale) et que le menu s'affiche
