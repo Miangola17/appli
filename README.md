@@ -1,109 +1,150 @@
-# Flight PHP Skeleton App
+# Application de Gestion de Bibliotheque
 
-Use this skeleton application to quickly setup and start working on a new Flight PHP application. This application uses the latest version of Flight PHP v3.
+Application de gestion de bibliotheque developpee avec **FlightPHP (MVC)** et **SQLite**.
 
-This skeleton is designed to be AI-friendly out of the box, with predefined instructions files for popular AI coding assistants such as GitHub Copilot, Cursor, and Windsurf. This helps streamline development and ensures your project is ready for modern, AI-assisted workflows.
+Projet realise en binome par Miangola et Sandria, base sur le cahier des charges ITUniversity (decembre 2026).
 
-This skeleton application was built for Composer. You also could download a zip of this repo, downloading a zip of the [flightphp/core](https://github.com/flightphp/core) repo, and manually autoload the files by running `require('flight/autoload.php')` in your `app/config/# FlightPHP Skeleton Project Instructions
+## Stack Technique
 
-This document provides guidelines and best practices for structuring and developing a project using the FlightPHP framework.
+- **Framework** : FlightPHP v3
+- **Base de donnees** : SQLite
+- **PHP** : 7.4 ou 8.0+
+- **Dependances** : Composer
 
 ## Installation
 
+### Prerequis
 
-Run this command from the directory in which you want to install your new Flight PHP application. (this will require PHP 7.4 or newer)
+- PHP 7.4 ou superieur avec extension pdo_sqlite
+- Composer
 
+### Etapes d'installation
+
+1. Cloner le depot ou telecharger le projet
+
+2. Installer les dependances :
 ```bash
-composer create-project flightphp/skeleton cool-project-name
+composer install
 ```
 
-Replace `cool-project-name` with the desired directory name for your new application.
+3. Copier le fichier de configuration :
+```bash
+cp app/config/config_sample.php app/config/config.php
+```
 
-After you create the project, make sure you go to the `app/config/config.php` and `app/config/services.php` and uncomment the lines related to the database you want to use before you get started.
+4. Copier le fichier d'environnement :
+```bash
+cp .env.example .env
+```
 
-> _Tip: This skeleton includes configuration files for AI coding assistants (Copilot, Cursor, Windsurf) to help you get the most out of AI-driven development tools from the start._
+5. Creer la base de donnees :
+```bash
+sqlite3 storage/database.sqlite < database/schema.sql
+```
 
-### Robust Setup of the Application
+6. Charger les donnees de demonstration (optionnel) :
+```bash
+sqlite3 storage/database.sqlite < database/seed.sql
+```
 
-This skeleton will come with 2 versions of a starter application. The robust version is a fully structured application meant for projects that you anticipate will be a bigger size. This is setup with object oriented programming in mind so that it is easier to unit test and scale your project with multiple developers (or make it easier on yourself).
+## Recreer la base de donnees
 
-The robust version adds an `app/` directory where everything has a basic structure. This is how this skeleton is configured by default.meant
-
-### Simple Setup of the Application
-
-This is basically a single file application. The only exception to this is the config file which is still in the `app/config/` directory. This is a good starting point for smaller projects or projects that you don't anticipate will grow much.
-
-To use the simple version, you'll need to move the `index-simple.php` file to the `public/` directory and rename it to `index.php`. You can delete any other controllers, views, or config files (except the `config.php` file of course).
-
-With the simple setup, there is two very import security steps to be aware of. 
-- **DO NOT SAVE SENSITIVE CREDENTIALS TO THE `index.php` FILE**. 
-- **DO NOT COMMIT ANY TYPE OF SENSITIVE CREDENTIALS TO YOUR REPOSITORY**.
-
-This is what the config file is for. If you need to save sensitive credentials, save them to the config file and then reference them in the `index.php` file.
-
-## Running the Application
-
-### No Dependency Setup
-
-To run the application in development, you can run these commands 
+Pour recreer la base de donnees a partir de zero :
 
 ```bash
-cd cool-project-name
+# Supprimer l'ancienne base
+rm storage/database.sqlite
+
+# Recreer la structure
+sqlite3 storage/database.sqlite < database/schema.sql
+
+# Charger les donnees de demo
+sqlite3 storage/database.sqlite < database/seed.sql
+```
+
+## Lancer l'application
+
+### En developpement
+
+```bash
 composer start
 ```
 
-After that, open `http://localhost:8000` in your browser.
+L'application sera accessible sur `http://localhost:8000`
 
-__Note: If you run into an error similar to this `Failed to listen on localhost:8000 (reason: Address already in use)` then you'll need to change the port that the application is running on. You can do this by editing the `composer.json` file and changing the port in the `scripts.start` key.__
+### Avec Docker
 
-### Docker Setup
-
-You can [install Docker](https://docs.docker.com/engine/install/) and use `docker-compose` to run the app with `docker`, so you can run these commands:
 ```bash
-cd cool-project-name
 docker-compose up -d
-# or if a newer version of docker
-docker compose up -d
-```
-After that, open `http://localhost:8000` in your browser.
-
-### Vagrant Setup
-You can [install Vagrant](https://vagrantup.com/download) and a provider like [VirtualBox](https://www.virtualbox.org/wiki/Downloads) and use simple run the following command to bring up an environment with PHP/MariaDB already setup based on [n0nag0n/firefly](https://github.com/n0nag0n/firefly)
-
-```bash
-cd cool-project-name
-vagrant up
 ```
 
-After that, open `http://localhost:8000` in your browser.
+### Comptes de demonstration
 
-## Project Structure
+Apres avoir charge `seed.sql`, les comptes suivants sont disponibles (mot de passe par defaut : `password123`) :
 
-This skeleton is organized for clarity and maintainability, and is also structured to be easily navigable by AI coding assistants. The following layout is recommended:
+- **Administrateur** : admin@bibliotheque.local
+- **Gestionnaire** : gestionnaire@bibliotheque.local
+- **Bibliothecaire** : bibliothecaire@bibliotheque.local
+- **Utilisateur** : utilisateur@bibliotheque.local
+
+## Structure du projet
 
 ```
-project-root/
-│
-├── app/                # Application-specific code
-│   ├── controllers/    # Route controllers (e.g., HomeController.php)
-│   ├── middlewares/    # Custom middleware classes/functions
-│   ├── models/         # Data models (if needed)
-│   ├── utils/          # Utility/helper functions
-│   ├── views/          # View templates (if using)
-│   └── commands/       # Custom CLI commands for Runway
-│
-├── public/             # Web root (index.php, assets, etc.)
-│
-├── config/             # Configuration files (database, app settings, routes)
-│
-├── vendor/             # Composer dependencies
-│
-├── tests/              # Unit and integration tests
-│
-├── composer.json       # Composer config
-│
-└── README.md           # Project overview
+appli/
+├── app/
+│   ├── config/         # Configuration (bootstrap, config, services)
+│   ├── controllers/    # Controleurs MVC
+│   ├── core/           # Classes communes (Auth, Csrf, Flash, Validator)
+│   ├── middlewares/    # Middlewares (auth, role, securite)
+│   ├── models/         # Modeles de donnees
+│   ├── routes/         # Fichiers de routes (inclusion automatique)
+│   ├── utils/          # Utilitaires
+│   ├── views/          # Vues/templates
+│   ├── cache/          # Cache
+│   ├── commands/       # Commandes CLI
+│   └── log/            # Logs
+├── database/           # Scripts SQL (schema, seed, migrations)
+├── public/             # Racine web (index.php, assets)
+├── storage/            # Donnees non versionnees (base SQLite)
+├── vendor/             # Dependances Composer
+├── .env                # Variables d'environnement (non versionne)
+├── .env.example        # Exemple de fichier .env
+├── .gitignore          # Fichiers ignores par Git
+├── composer.json       # Configuration Composer
+└── README.md           # Documentation
 ```
 
-> _Predefined instructions for AI tools are included in this skeleton, making it easier for AI assistants to understand and help you with this structure._
+## Droits par role
+
+| Role | Acces |
+|------|--------|
+| **Visiteur** | Accueil, inscription, connexion |
+| **Utilisateur** (Bibliothecaire) | Enregistre les emprunts et retours, voit ses propres emprunts |
+| **Gestionnaire** | Gere les livres, categories, adherents, tableau de bord |
+| **Administrateur** | Gere les comptes utilisateurs, roles, journal des actions |
+
+## Fonctionnalites
+
+### Miangola
+- Authentification (inscription, connexion, mot de passe oublie)
+- Autorisation et gestion des roles
+- Gestion des emprunts et lignes d'emprunt
+- Profil et parametres utilisateur
+- Corbeille (restauration des elements supprimes)
+- Journal des actions (audit log)
+
+### Sandria
+- Gestion des adherents
+- Gestion des categories et livres
+- Tableau de bord avec indicateurs
+- Navigation et pages d'erreur
+- Design d'interface (layout, menu, CSS)
+
+## Convention de nommage
+
+- **Tables** : pluriel en francais (users, adherents, livres, emprunts)
+- **Modeles** : PascalCase (User, Adherent, Livre, Emprunt)
+- **Controleurs** : PascalCase + Controller (AuthController, LivreController)
+- **Routes** : kebab-case en francais (/connexion, /adherents, /livres)
+- **Vues** : sous-dossiers par controleur (auth/login.php, livres/liste.php)
 

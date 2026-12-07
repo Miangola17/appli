@@ -44,13 +44,16 @@ require('services.php');
 $router = $app->router();
 
 /*
- * Load the routes file. the $router variable above is passed into the routes.php
- * file below so that you can define routes in that file.
- * A route is really just a URL, but saying route makes you sound cooler.
- * When someone hits that URL, you point them to a function or method 
- * that will handle the request.
+ * Load all route files automatically from app/routes/ directory.
+ * Each file can define its own routes without editing a common file.
+ * This allows Miangola and Sandria to work independently on their own route files.
  */
-require('routes.php');
+$routesDir = __DIR__ . $ds . '..' . $ds . 'routes';
+if (is_dir($routesDir)) {
+    foreach (glob($routesDir . $ds . '*.php') as $routeFile) {
+        require $routeFile;
+    }
+}
 
 // At this point, your app should have all the instructions it needs and it'll
 // "start" processing everything. This is where the magic happens.
