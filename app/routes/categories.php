@@ -1,21 +1,25 @@
 <?php
 
 use app\controllers\CategorieController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Categories : lecture bibliothecaire et plus ; ecriture gestionnaire et plus.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$categories = new CategorieController($app);
 
-$categorieController = new CategorieController($app);
+$router->group('/categories', function ($router) use ($categories) {
+    $router->get('', [$categories, 'index']);
+    $router->get('/@id:[0-9]+', [$categories, 'show']);
+}, [new RoleMiddleware('utilisateur')]);
 
-$router->group('/categories', function() use ($router, $categorieController) {
-    $router->get('/', [$categorieController, 'index']);
-    $router->get('/nouveau', [$categorieController, 'create']);
-    $router->post('/', [$categorieController, 'store']);
-    $router->get('/@id:[0-9]+', [$categorieController, 'show']);
-    $router->get('/@id:[0-9]+/modifier', [$categorieController, 'edit']);
-    $router->post('/@id:[0-9]+', [$categorieController, 'update']);
-    $router->post('/@id:[0-9]+/supprimer', [$categorieController, 'delete']);
-}, [AuthMiddleware::class, new RoleMiddleware(['administrateur', 'gestionnaire'])]);
+$router->group('/categories', function ($router) use ($categories) {
+    $router->get('/nouveau', [$categories, 'create']);
+    $router->post('', [$categories, 'store']);
+    $router->get('/@id:[0-9]+/modifier', [$categories, 'edit']);
+    $router->post('/@id:[0-9]+', [$categories, 'update']);
+    $router->post('/@id:[0-9]+/supprimer', [$categories, 'delete']);
+}, [new RoleMiddleware('gestionnaire')]);

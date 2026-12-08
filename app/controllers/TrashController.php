@@ -3,264 +3,137 @@
 namespace app\controllers;
 
 use app\core\Auth;
-use app\core\Csrf;
+use app\core\Db;
 use app\core\Flash;
-use flight\Engine;
+use app\core\ListQuery;
+use app\models\AuditLog;
 
 /**
- * TrashController - Gestion de la corbeille
+ * TrashController - corbeille : elements supprimes logiquement (deleted_at rempli).
+ *
+ * - Restaurer : gestionnaire et administrateur.
+ * - Supprimer definitivement : administrateur uniquement, et seulement si aucune
+ *   donnee ne depend de l'element (pas d'orphelins, pas de cascade surprise).
  */
-class TrashController
+class TrashController extends BaseController
 {
-    protected Engine $app;
+    /** type => [table, libelle SQL, url de la fiche] */
+    private const TYPES = [
+        'adherent' => ['adherents', "numero_carte || ' — ' || prenom || ' ' || nom", '/adherents/'],
+        'livre' => ['livres', "titre || ' — ' || auteur", '/livres/'],
+        'categorie' => ['categories', 'nom', '/categories/'],
+        'emprunt' => ['emprunts', "'Emprunt n° ' || id || ' du ' || strftime('%d/%m/%Y', date_emprunt)", '/emprunts/'],
+    ];
 
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
-    /**
-     * Affiche la liste des elements supprimes (corbeille)
-     */
     public function index(): void
     {
-        if (!Auth::check()) {
-            Flash::error('Vous devez etre connecte pour acceder a cette page.');
-            $this->app->redirect('/connexion');
-            return;
-        }
+        $list = new ListQuery('corbeille', [
+            'date' => 'deleted_at',
+            'type' => 'type, libelle',
+            'libelle' => 'libelle COLLATE NOCASE',
+        ], 'date', 'desc');
 
-        $type = $this->app->request()->query['type'] ?? 'all';
-        $page = (int)($this->app->request()->query['page'] ?? 1);
-        $perPage = 20;
-        $offset = ($page - 1) * $perPage;
-
-        $items = [];
-        $total = 0;
-
-        // Recuperer les elements supprimes selon le type
-        if ($type === 'all' || $type === 'adherents') {
-            $stmt = $this->app->db()->prepare(
-                'SELECT id, numero_carte, nom, prenom, deleted_at, "adherent" as type FROM adherents WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT ? OFFSET ?'
-            );
-            $stmt->execute([$perPage, $offset]);
-            $adherents = $stmt->fetchAll();
-            foreach ($adherents as &$item) {
-                $item['display_name'] = $item['numero_carte'] . ' - ' . $item['nom'] . ' ' . $item['prenom'];
+        $type = $list->choice('type', array_keys(self::TYPES));
+        $parts = [];
+        foreach (self::TYPES as $key => [$table, $label]) {
+            if ($type === '' || $type === $key) {
+                $parts[] = "SELECT '$key' AS type, id, $label AS libelle, deleted_at FROM $table WHERE deleted_at IS NOT NULL";
             }
-            $items = array_merge($items, $adherents);
-
-            $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM adherents WHERE deleted_at IS NOT NULL');
-            $stmt->execute();
-            $total += $stmt->fetch()[0];
         }
-
-        if ($type === 'all' || $type === 'livres') {
-            $stmt = $this->app->db()->prepare(
-                'SELECT id, isbn, titre, deleted_at, "livre" as type FROM livres WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT ? OFFSET ?'
-            );
-            $stmt->execute([$perPage, $offset]);
-            $livres = $stmt->fetchAll();
-            foreach ($livres as &$item) {
-                $item['display_name'] = $item['isbn'] . ' - ' . $item['titre'];
-            }
-            $items = array_merge($items, $livres);
-
-            $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM livres WHERE deleted_at IS NOT NULL');
-            $stmt->execute();
-            $total += $stmt->fetch()[0];
+        $union = implode(' UNION ALL ', $parts);
+        $params = [];
+        $where = '';
+        if ($list->search() !== '') {
+            $where = " WHERE libelle LIKE ? ESCAPE '\\'";
+            $params[] = $list->like();
         }
+        $items = $list->fetch('SELECT *', "FROM ($union) AS corbeille$where", $params);
 
-        if ($type === 'all' || $type === 'categories') {
-            $stmt = $this->app->db()->prepare(
-                'SELECT id, nom, deleted_at, "categorie" as type FROM categories WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT ? OFFSET ?'
-            );
-            $stmt->execute([$perPage, $offset]);
-            $categories = $stmt->fetchAll();
-            foreach ($categories as &$item) {
-                $item['display_name'] = $item['nom'];
-            }
-            $items = array_merge($items, $categories);
-
-            $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM categories WHERE deleted_at IS NOT NULL');
-            $stmt->execute();
-            $total += $stmt->fetch()[0];
-        }
-
-        if ($type === 'all' || $type === 'emprunts') {
-            $stmt = $this->app->db()->prepare(
-                'SELECT id, adherent_id, deleted_at, "emprunt" as type FROM emprunts WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC LIMIT ? OFFSET ?'
-            );
-            $stmt->execute([$perPage, $offset]);
-            $emprunts = $stmt->fetchAll();
-            foreach ($emprunts as &$item) {
-                $item['display_name'] = 'Emprunt #' . $item['id'];
-            }
-            $items = array_merge($items, $emprunts);
-
-            $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM emprunts WHERE deleted_at IS NOT NULL');
-            $stmt->execute();
-            $total += $stmt->fetch()[0];
-        }
-
-        // Trier par date de suppression
-        usort($items, fn($a, $b) => strtotime($b['deleted_at']) - strtotime($a['deleted_at']));
-
-        $totalPages = ceil($total / $perPage);
-
-        $this->app->render('trash/index', [
+        $this->render('trash/index', [
+            'title' => 'Corbeille',
+            'list' => $list,
             'items' => $items,
             'type' => $type,
-            'page' => $page,
-            'totalPages' => $totalPages,
-            'total' => $total,
-            'csrf_token' => Csrf::get()
+            'filtered' => $list->isFiltered(['type']),
         ]);
     }
 
-    /**
-     * Restaure un element supprime
-     */
     public function restore(): void
     {
-        if (!Auth::check()) {
-            Flash::error('Vous devez etre connecte pour acceder a cette page.');
-            $this->app->redirect('/connexion');
+        if (!$this->csrfOk('/corbeille')) {
             return;
         }
-
-        Csrf::check();
-
-        $type = $this->app->request()->data['type'] ?? '';
-        $id = (int)($this->app->request()->data['id'] ?? 0);
-
-        if (!$type || !$id) {
-            Flash::error('Parametres invalides.');
-            $this->app->redirect('/corbeille');
+        [$type, $item] = $this->item();
+        if (!$item) {
             return;
         }
-
-        try {
-            switch ($type) {
-                case 'adherent':
-                    $stmt = $this->app->db()->prepare('UPDATE adherents SET deleted_at = NULL WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('L\'adherent a ete restaure.');
-                    break;
-                case 'livre':
-                    $stmt = $this->app->db()->prepare('UPDATE livres SET deleted_at = NULL WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('Le livre a ete restaure.');
-                    break;
-                case 'categorie':
-                    $stmt = $this->app->db()->prepare('UPDATE categories SET deleted_at = NULL WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('La categorie a ete restauree.');
-                    break;
-                case 'emprunt':
-                    $stmt = $this->app->db()->prepare('UPDATE emprunts SET deleted_at = NULL WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('L\'emprunt a ete restaure.');
-                    break;
-                default:
-                    Flash::error('Type d\'element invalide.');
-            }
-        } catch (\Exception $e) {
-            Flash::error('Erreur lors de la restauration : ' . $e->getMessage());
+        // Un livre ne revient pas dans une categorie supprimee
+        if ($type === 'livre' && $item['categorie_id'] && Db::value('SELECT deleted_at FROM categories WHERE id = ?', [$item['categorie_id']])) {
+            Flash::error('Restaurez d\'abord la catégorie de ce livre.');
+            $this->redirect($this->safeReferer('/corbeille'));
+            return;
         }
-
-        $this->app->redirect('/corbeille');
+        if ($type === 'emprunt' && Db::value('SELECT deleted_at FROM adherents WHERE id = ?', [$item['adherent_id']])) {
+            Flash::error('Restaurez d\'abord l\'adhérent de cet emprunt.');
+            $this->redirect($this->safeReferer('/corbeille'));
+            return;
+        }
+        Db::exec('UPDATE ' . self::TYPES[$type][0] . ' SET deleted_at = NULL, updated_at = ? WHERE id = ?', [Db::now(), $item['id']]);
+        AuditLog::log('restauration', $type, (int) $item['id']);
+        Flash::success(entity_label($type) . ' restauré(e) : il/elle réapparaît dans les listes.');
+        $this->redirect($this->safeReferer('/corbeille'));
     }
 
-    /**
-     * Supprime definitivement un element
-     */
-    public function delete(): void
+    public function destroy(): void
     {
-        if (!Auth::check()) {
-            Flash::error('Vous devez etre connecte pour acceder a cette page.');
-            $this->app->redirect('/connexion');
+        if (!$this->allow('administrateur', 'La suppression définitive est réservée à l\'administrateur.') || !$this->csrfOk('/corbeille')) {
             return;
         }
-
-        // Seuls gestionnaire et admin peuvent supprimer definitivement
-        if (!Auth::hasAnyRole(['gestionnaire', 'administrateur'])) {
-            Flash::error('Vous n\'avez pas les droits pour supprimer definitivement des elements.');
-            $this->app->redirect('/corbeille');
+        [$type, $item] = $this->item();
+        if (!$item) {
             return;
         }
-
-        Csrf::check();
-
-        $type = $this->app->request()->data['type'] ?? '';
-        $id = (int)($this->app->request()->data['id'] ?? 0);
-
-        if (!$type || !$id) {
-            Flash::error('Parametres invalides.');
-            $this->app->redirect('/corbeille');
+        $blocking = match ($type) {
+            'adherent' => (int) Db::value('SELECT COUNT(*) FROM emprunts WHERE adherent_id = ?', [$item['id']]) > 0
+                ? 'cet adhérent figure dans des emprunts (historique à conserver).' : null,
+            'livre' => (int) Db::value('SELECT COUNT(*) FROM lignes_emprunt WHERE livre_id = ?', [$item['id']]) > 0
+                ? 'ce livre figure dans des emprunts (historique à conserver).' : null,
+            'categorie' => (int) Db::value('SELECT COUNT(*) FROM livres WHERE categorie_id = ?', [$item['id']]) > 0
+                ? 'des livres (même dans la corbeille) appartiennent encore à cette catégorie.' : null,
+            default => null,
+        };
+        if ($blocking) {
+            Flash::error('Suppression définitive impossible : ' . $blocking);
+            $this->redirect($this->safeReferer('/corbeille'));
             return;
         }
-
-        try {
-            switch ($type) {
-                case 'adherent':
-                    // Verifier s'il y a des emprunts lies
-                    $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM emprunts WHERE adherent_id = ? AND deleted_at IS NULL');
-                    $stmt->execute([$id]);
-                    $count = $stmt->fetch()[0];
-                    if ($count > 0) {
-                        Flash::error('Impossible de supprimer : cet adherent a des emprunts en cours.');
-                        $this->app->redirect('/corbeille');
-                        return;
-                    }
-                    $stmt = $this->app->db()->prepare('DELETE FROM adherents WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('L\'adherent a ete supprime definitivement.');
-                    break;
-                case 'livre':
-                    // Verifier s'il y a des lignes d'emprunt liees
-                    $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM lignes_emprunt WHERE livre_id = ?');
-                    $stmt->execute([$id]);
-                    $count = $stmt->fetch()[0];
-                    if ($count > 0) {
-                        Flash::error('Impossible de supprimer : ce livre est present dans des emprunts.');
-                        $this->app->redirect('/corbeille');
-                        return;
-                    }
-                    $stmt = $this->app->db()->prepare('DELETE FROM livres WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('Le livre a ete supprime definitivement.');
-                    break;
-                case 'categorie':
-                    // Verifier s'il y a des livres lies
-                    $stmt = $this->app->db()->prepare('SELECT COUNT(*) FROM livres WHERE categorie_id = ? AND deleted_at IS NULL');
-                    $stmt->execute([$id]);
-                    $count = $stmt->fetch()[0];
-                    if ($count > 0) {
-                        Flash::error('Impossible de supprimer : cette categorie contient des livres.');
-                        $this->app->redirect('/corbeille');
-                        return;
-                    }
-                    $stmt = $this->app->db()->prepare('DELETE FROM categories WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('La categorie a ete supprimee definitivement.');
-                    break;
-                case 'emprunt':
-                    // Supprimer les lignes d'emprunt d'abord
-                    $stmt = $this->app->db()->prepare('DELETE FROM lignes_emprunt WHERE emprunt_id = ?');
-                    $stmt->execute([$id]);
-                    // Puis supprimer l'emprunt
-                    $stmt = $this->app->db()->prepare('DELETE FROM emprunts WHERE id = ?');
-                    $stmt->execute([$id]);
-                    Flash::success('L\'emprunt a ete supprime definitivement.');
-                    break;
-                default:
-                    Flash::error('Type d\'element invalide.');
+        Db::transaction(function () use ($type, $item) {
+            if ($type === 'emprunt') {
+                // Les lignes font partie de l'emprunt (composition) : elles partent avec lui
+                Db::exec('DELETE FROM lignes_emprunt WHERE emprunt_id = ?', [$item['id']]);
             }
-        } catch (\Exception $e) {
-            Flash::error('Erreur lors de la suppression : ' . $e->getMessage());
-        }
+            Db::exec('DELETE FROM ' . self::TYPES[$type][0] . ' WHERE id = ?', [$item['id']]);
+        });
+        AuditLog::log('suppression_definitive', $type, (int) $item['id']);
+        Flash::success(entity_label($type) . ' supprimé(e) définitivement.');
+        $this->redirect($this->safeReferer('/corbeille'));
+    }
 
-        $this->app->redirect('/corbeille');
+    /** Lit type + id du formulaire ; retourne [type, ligne] ou [type, null] apres un message */
+    private function item(): array
+    {
+        $type = $_POST['type'] ?? '';
+        $id = $this->id($_POST['id'] ?? '');
+        if (!is_string($type) || !isset(self::TYPES[$type]) || !$id) {
+            Flash::error('Élément invalide.');
+            $this->redirect('/corbeille');
+            return [$type, null];
+        }
+        $item = Db::one('SELECT * FROM ' . self::TYPES[$type][0] . ' WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
+        if (!$item) {
+            Flash::error('Cet élément n\'est plus dans la corbeille.');
+            $this->redirect('/corbeille');
+        }
+        return [$type, $item];
     }
 }

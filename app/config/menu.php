@@ -1,103 +1,38 @@
 <?php
 
 /**
- * Configuration du menu de l'application
- * Chaque entrée a : label, url, role (optionnel)
- * Si role est null ou absent, l'entrée est visible par tous
- * 
- * Rôles : 'visiteur', 'utilisateur', 'gestionnaire', 'administrateur'
+ * Menu principal, regroupe par activite. Chaque entree indique le role MINIMUM
+ * (utilisateur < gestionnaire < administrateur) : le layout n'affiche que ce que
+ * l'utilisateur a le droit d'ouvrir. Les routes reverifient les droits cote serveur.
  */
-
 return [
-    // Pages accessibles à tous (visiteurs inclus)
     [
-        'label' => 'Accueil',
-        'url' => '/',
-        'role' => null,
-    ],
-
-    // Pages pour les visiteurs uniquement
-    [
-        'label' => 'Connexion',
-        'url' => '/connexion',
-        'role' => 'visiteur',
+        'section' => 'Pilotage',
+        'items' => [
+            ['label' => 'Tableau de bord', 'url' => '/tableau-de-bord', 'role' => 'gestionnaire', 'icon' => '▦'],
+        ],
     ],
     [
-        'label' => 'Inscription',
-        'url' => '/inscription',
-        'role' => 'visiteur',
-    ],
-
-    // Pages pour les utilisateurs connectés (bibliothécaires)
-    [
-        'label' => 'Emprunts',
-        'url' => '/emprunts',
-        'role' => 'utilisateur',
+        'section' => 'Guichet',
+        'items' => [
+            ['label' => 'Nouvel emprunt', 'url' => '/emprunts/nouveau', 'role' => 'utilisateur', 'icon' => '＋', 'exact' => true],
+            ['label' => 'Emprunts', 'url' => '/emprunts', 'role' => 'utilisateur', 'icon' => '⇄'],
+            ['label' => 'Adhérents', 'url' => '/adherents', 'role' => 'utilisateur', 'icon' => '☺'],
+        ],
     ],
     [
-        'label' => 'Nouvel emprunt',
-        'url' => '/emprunts/nouveau',
-        'role' => 'utilisateur',
+        'section' => 'Catalogue',
+        'items' => [
+            ['label' => 'Livres', 'url' => '/livres', 'role' => 'utilisateur', 'icon' => '▤'],
+            ['label' => 'Catégories', 'url' => '/categories', 'role' => 'utilisateur', 'icon' => '◫'],
+        ],
     ],
     [
-        'label' => 'Profil',
-        'url' => '/profil',
-        'role' => 'utilisateur',
-    ],
-
-    // Pages pour les gestionnaires
-    [
-        'label' => 'Tableau de bord',
-        'url' => '/tableau-de-bord',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Adhérents',
-        'url' => '/adherents',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Livres',
-        'url' => '/livres',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Catégories',
-        'url' => '/categories',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Corbeille',
-        'url' => '/corbeille',
-        'role' => 'gestionnaire',
-    ],
-
-    // Pages pour les administrateurs uniquement
-    [
-        'label' => 'Utilisateurs',
-        'url' => '/admin/utilisateurs',
-        'role' => 'administrateur',
-    ],
-    [
-        'label' => 'Journal des actions',
-        'url' => '/journal',
-        'role' => 'administrateur',
-    ],
-
-    // Déconnexion (tous les utilisateurs connectés)
-    [
-        'label' => 'Déconnexion',
-        'url' => '/deconnexion',
-        'role' => 'utilisateur',
-    ],
-    [
-        'label' => 'Déconnexion',
-        'url' => '/deconnexion',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Déconnexion',
-        'url' => '/deconnexion',
-        'role' => 'administrateur',
+        'section' => 'Administration',
+        'items' => [
+            ['label' => 'Corbeille', 'url' => '/corbeille', 'role' => 'gestionnaire', 'icon' => '⌫'],
+            ['label' => 'Comptes du personnel', 'url' => '/admin/utilisateurs', 'role' => 'administrateur', 'icon' => '⚙'],
+            ['label' => 'Journal des actions', 'url' => '/journal', 'role' => 'administrateur', 'icon' => '☰'],
+        ],
     ],
 ];

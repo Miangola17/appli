@@ -2,494 +2,307 @@
 
 namespace app\controllers;
 
-use app\core\Csrf;
+use app\core\Db;
 use app\core\Flash;
+use app\core\Form;
+use app\core\ListQuery;
+use app\core\Validator;
+use app\core\View;
 use app\models\AuditLog;
-use flight\Engine;
+use app\models\Emprunt;
 
-class LivreController
+/**
+ * LivreController - livres (= produits) : catalogue, fiche, formulaire, suppression.
+ * Lecture : bibliothecaire et plus. Ecriture : gestionnaire et plus.
+ */
+class LivreController extends BaseController
 {
-    private Engine $app;
-
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
     public function index(): void
     {
-        $query = $this->app->request()->query;
-        $search = is_string($query['search'] ?? null) ? trim($query['search']) : '';
-        $categoryId = is_string($query['categorie_id'] ?? null) ? filter_var($query['categorie_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
-        $availability = is_string($query['disponible'] ?? null) ? $query['disponible'] : '';
-        $sort = is_string($query['sort'] ?? null) ? $query['sort'] : 'titre';
-        $direction = strtolower(is_string($query['direction'] ?? null) ? $query['direction'] : 'asc');
-        $pageInput = is_string($query['page'] ?? null) ? filter_var($query['page'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : false;
-        $page = $pageInput === false ? 1 : $pageInput;
-        $perPage = 20;
-
-        $sortColumns = [
-            'titre' => 'l.titre',
-            'auteur' => 'l.auteur',
-            'isbn' => 'l.isbn',
-            'categorie' => 'c.nom',
-            'exemplaires' => 'l.nb_exemplaires',
-            'disponibles' => 'l.nb_disponibles'
-        ];
-        if (!isset($sortColumns[$sort])) {
-            $sort = 'titre';
-        }
-        if (!in_array($direction, ['asc', 'desc'], true)) {
-            $direction = 'asc';
-        }
+        $list = new ListQuery('livres', [
+            'titre' => 'l.titre COLLATE NOCASE',
+            'auteur' => 'l.auteur COLLATE NOCASE, l.titre COLLATE NOCASE',
+            'annee' => 'l.annee',
+            'categorie' => 'c.nom COLLATE NOCASE, l.titre COLLATE NOCASE',
+            'disponibles' => 'l.nb_disponibles',
+        ], 'titre');
 
         $where = ['l.deleted_at IS NULL'];
         $params = [];
-        if ($search !== '') {
-            $where[] = '(l.titre LIKE ? OR l.auteur LIKE ? OR l.isbn LIKE ?)';
-            $like = '%' . $search . '%';
-            array_push($params, $like, $like, $like);
+        if ($list->search() !== '') {
+            $where[] = "(l.titre LIKE ? ESCAPE '\\' OR l.auteur LIKE ? ESCAPE '\\' OR l.isbn LIKE ? ESCAPE '\\' OR replace(l.isbn, '-', '') LIKE ? ESCAPE '\\')";
+            array_push($params, $list->like(), $list->like(), $list->like(), '%' . addcslashes(str_replace('-', '', $list->search()), '%_\\') . '%');
         }
-        if ($categoryId !== false) {
+        $categorieId = $list->int('categorie');
+        if ($categorieId) {
             $where[] = 'l.categorie_id = ?';
-            $params[] = $categoryId;
-        } else {
-            $categoryId = null;
+            $params[] = $categorieId;
         }
-        if ($availability === '1') {
+        $dispo = $list->choice('disponibilite', ['disponible', 'indisponible']);
+        if ($dispo === 'disponible') {
             $where[] = 'l.nb_disponibles > 0';
-        } elseif ($availability === '0') {
+        } elseif ($dispo === 'indisponible') {
             $where[] = 'l.nb_disponibles = 0';
-        } else {
-            $availability = '';
         }
 
-        $whereSql = implode(' AND ', $where);
-        $stmt = $this->app->db()->prepare(
-            "SELECT COUNT(*) FROM livres l WHERE $whereSql"
+        $rows = $list->fetch(
+            'SELECT l.*, c.nom AS categorie_nom',
+            'FROM livres l LEFT JOIN categories c ON c.id = l.categorie_id WHERE ' . implode(' AND ', $where),
+            $params
         );
-        $stmt->execute($params);
-        $total = (int)$stmt->fetchColumn();
-        $totalPages = max(1, (int)ceil($total / $perPage));
-        $page = min($page, $totalPages);
-        $offset = ($page - 1) * $perPage;
 
-        $stmt = $this->app->db()->prepare(
-            "SELECT l.id, l.isbn, l.titre, l.auteur, l.annee, l.nb_exemplaires, l.nb_disponibles,
-                    c.nom AS categorie_nom
-             FROM livres l
-             LEFT JOIN categories c ON c.id = l.categorie_id
-             WHERE $whereSql
-             ORDER BY {$sortColumns[$sort]} $direction, l.id DESC
-             LIMIT ? OFFSET ?"
+        $this->render('livres/liste', [
+            'title' => 'Livres',
+            'list' => $list,
+            'livres' => $rows,
+            'categories' => $this->categories(),
+            'categorieId' => $categorieId,
+            'dispo' => $dispo,
+            'filtered' => $list->isFiltered(['categorie', 'disponibilite']),
+        ]);
+    }
+
+    public function show($id): void
+    {
+        $livre = $this->find($id);
+        if (!$livre) {
+            View::notFound('Ce livre n\'existe pas ou a été mis à la corbeille.');
+            return;
+        }
+        $empruntsEnCours = Db::all(
+            "SELECT e.id, e.date_emprunt, e.date_retour_prevue, e.statut, e.user_id, le.quantite,
+                    a.id AS adherent_id, a.nom AS adherent_nom, a.prenom AS adherent_prenom
+             FROM lignes_emprunt le
+             JOIN emprunts e ON e.id = le.emprunt_id
+             JOIN adherents a ON a.id = e.adherent_id
+             WHERE le.livre_id = ? AND le.rendu = 0 AND e.statut = 'en_cours' AND e.deleted_at IS NULL
+             ORDER BY e.date_retour_prevue",
+            [$livre['id']]
         );
-        $stmt->execute(array_merge($params, [$perPage, $offset]));
-        $livres = $stmt->fetchAll();
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE'
+        foreach ($empruntsEnCours as &$e) {
+            $e['en_retard'] = Emprunt::isOverdue($e);
+        }
+        unset($e);
+        $nbEmpruntsTotal = (int) Db::value(
+            'SELECT COUNT(DISTINCT le.emprunt_id) FROM lignes_emprunt le JOIN emprunts e ON e.id = le.emprunt_id WHERE le.livre_id = ? AND e.deleted_at IS NULL',
+            [$livre['id']]
         );
-        $stmt->execute();
 
-        $this->renderPage('Livres', 'livres/liste', [
-            'livres' => $livres,
-            'categories' => $stmt->fetchAll(),
-            'search' => $search,
-            'categorieId' => $categoryId,
-            'disponible' => $availability,
-            'sort' => $sort,
-            'direction' => $direction,
-            'page' => $page,
-            'totalPages' => $totalPages,
-            'total' => $total,
-            'queryParams' => [
-                'search' => $search,
-                'categorie_id' => $categoryId,
-                'disponible' => $availability,
-                'sort' => $sort,
-                'direction' => $direction
-            ]
+        $this->render('livres/fiche', [
+            'title' => $livre['titre'],
+            'breadcrumb' => [['Livres', ListQuery::backUrl('livres', '/livres')], [$livre['titre'], null]],
+            'livre' => $livre,
+            'empruntsEnCours' => $empruntsEnCours,
+            'nbEmpruntsTotal' => $nbEmpruntsTotal,
+            'historique' => can('gestionnaire') ? AuditLog::forEntity('livre', (int) $livre['id']) : [],
+            'backUrl' => ListQuery::backUrl('livres', '/livres'),
         ]);
     }
 
     public function create(): void
     {
-        $this->renderForm($this->emptyFormData());
+        if (!$this->allow('gestionnaire')) {
+            return;
+        }
+        $categorieId = $this->id($_GET['categorie'] ?? '');
+        $this->render('livres/form', [
+            'title' => 'Nouveau livre',
+            'breadcrumb' => [['Livres', ListQuery::backUrl('livres', '/livres')], ['Nouveau livre', null]],
+            'livre' => ['nb_exemplaires' => 1, 'categorie_id' => $categorieId],
+            'categories' => $this->categories(),
+            'action' => '/livres',
+            'cancelUrl' => ListQuery::backUrl('livres', '/livres'),
+            'empruntes' => 0,
+        ]);
     }
 
     public function store(): void
     {
-        if (!$this->checkCsrf('/livres/nouveau')) {
+        if (!$this->allow('gestionnaire') || !$this->csrfOk('/livres/nouveau')) {
             return;
         }
-
-        $data = $this->formData();
-        $errors = $this->validateBook($data);
-        if ($errors !== []) {
-            $this->renderForm($data, $errors, false, 422);
+        $data = $this->input();
+        $errors = $this->validate($data, null, 0);
+        if ($errors) {
+            Form::fail($data, $errors);
+            $this->redirect('/livres/nouveau');
             return;
         }
-
-        $isbn = $this->normalizeIsbn($data['isbn']);
-        $categoryId = $data['categorie_id'] !== '' ? (int)$data['categorie_id'] : null;
-        $copies = (int)$data['nb_exemplaires'];
-        $year = $data['annee'] !== '' ? (int)$data['annee'] : null;
-
-        try {
-            $now = date('Y-m-d H:i:s');
-            $stmt = $this->app->db()->prepare(
-                'INSERT INTO livres
-                    (isbn, titre, auteur, editeur, annee, categorie_id, nb_exemplaires, nb_disponibles, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $stmt->execute([
-                $isbn,
-                $data['titre'],
-                $data['auteur'],
-                $data['editeur'] !== '' ? $data['editeur'] : null,
-                $year,
-                $categoryId,
-                $copies,
-                $copies,
-                $now,
-                $now
-            ]);
-
-            $id = (int)$this->app->db()->lastInsertId();
-            AuditLog::log('create', 'livre', $id, ['isbn' => $isbn, 'titre' => $data['titre']]);
-            Flash::success('Le livre a été créé.');
-            $this->app->redirect('/livres/' . $id);
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la création de livre : ' . $e->getMessage());
-            $this->renderForm($data, ['general' => 'Impossible de créer le livre. Vérifiez son ISBN et réessayez.'], false, 500);
-        }
+        $now = Db::now();
+        $fields = $this->fields($data);
+        $id = Db::insert('livres', $fields + [
+            'nb_disponibles' => $fields['nb_exemplaires'],
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        AuditLog::log('creation', 'livre', $id, ['titre' => $data['titre'], 'exemplaires' => $fields['nb_exemplaires']]);
+        Flash::success('Livre « ' . $data['titre'] . ' » ajouté au catalogue.');
+        $this->redirect('/livres/' . $id);
     }
 
-    public function show(string $id): void
+    public function edit($id): void
     {
-        $bookId = $this->parseId($id);
-        if ($bookId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT l.*, c.nom AS categorie_nom
-             FROM livres l
-             LEFT JOIN categories c ON c.id = l.categorie_id
-             WHERE l.id = ? AND l.deleted_at IS NULL'
-        );
-        $stmt->execute([$bookId]);
-        $livre = $stmt->fetch();
+        $livre = $this->find($id);
         if (!$livre) {
-            $this->renderNotFound();
+            View::notFound();
             return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT e.id AS emprunt_id, e.date_emprunt, e.date_retour_prevue,
-                    a.nom AS adherent_nom, a.prenom AS adherent_prenom,
-                    le.quantite
-             FROM lignes_emprunt le
-             JOIN emprunts e ON e.id = le.emprunt_id
-             JOIN adherents a ON a.id = e.adherent_id
-             WHERE le.livre_id = ? AND le.rendu = 0
-               AND e.statut = ? AND e.deleted_at IS NULL
-             ORDER BY e.date_retour_prevue'
-        );
-        $stmt->execute([$bookId, 'en_cours']);
-
-        $this->renderPage('Livre : ' . $livre['titre'], 'livres/fiche', [
+        $this->render('livres/form', [
+            'title' => 'Modifier ' . $livre['titre'],
+            'breadcrumb' => [['Livres', ListQuery::backUrl('livres', '/livres')], [$livre['titre'], '/livres/' . $livre['id']], ['Modifier', null]],
             'livre' => $livre,
-            'empruntsEnCours' => $stmt->fetchAll()
+            'categories' => $this->categories(),
+            'action' => '/livres/' . $livre['id'],
+            'cancelUrl' => '/livres/' . $livre['id'],
+            'empruntes' => (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'],
         ]);
     }
 
-    public function edit(string $id): void
+    public function update($id): void
     {
-        $bookId = $this->parseId($id);
-        if ($bookId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        $livre = $this->findActiveBook($bookId);
+        $livre = $this->find($id);
         if (!$livre) {
-            $this->renderNotFound();
+            View::notFound();
             return;
         }
-
-        $this->renderForm($livre, [], true, 200, $bookId);
-    }
-
-    public function update(string $id): void
-    {
-        $bookId = $this->parseId($id);
-        if ($bookId === null) {
-            $this->renderNotFound();
+        if (!$this->csrfOk('/livres/' . $livre['id'] . '/modifier')) {
             return;
         }
-
-        if (!$this->checkCsrf('/livres/' . $bookId . '/modifier')) {
+        $data = $this->input();
+        $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
+        $errors = $this->validate($data, (int) $livre['id'], $empruntes);
+        if ($errors) {
+            Form::fail($data, $errors);
+            $this->redirect('/livres/' . $livre['id'] . '/modifier');
             return;
         }
-
-        $livre = $this->findActiveBook($bookId);
-        if (!$livre) {
-            $this->renderNotFound();
-            return;
-        }
-
-        $data = $this->formData();
-        $errors = $this->validateBook($data, $bookId);
-        if ($errors === []) {
-            $borrowed = max(0, (int)$livre['nb_exemplaires'] - (int)$livre['nb_disponibles']);
-            if ((int)$data['nb_exemplaires'] < $borrowed) {
-                $errors['nb_exemplaires'] = 'Le nombre total ne peut pas être inférieur aux exemplaires actuellement empruntés (' . $borrowed . ').';
+        $fields = $this->fields($data);
+        // Les exemplaires actuellement empruntes restent comptes : disponibles = total - empruntes
+        $fields['nb_disponibles'] = $fields['nb_exemplaires'] - $empruntes;
+        $changes = [];
+        foreach ($fields as $key => $value) {
+            if ((string) $livre[$key] !== (string) $value) {
+                $changes[] = $key;
             }
         }
-        if ($errors !== []) {
-            $this->renderForm($data, $errors, true, 422, $bookId);
-            return;
-        }
-
-        $isbn = $this->normalizeIsbn($data['isbn']);
-        $categoryId = $data['categorie_id'] !== '' ? (int)$data['categorie_id'] : null;
-        $copies = (int)$data['nb_exemplaires'];
-        $borrowed = max(0, (int)$livre['nb_exemplaires'] - (int)$livre['nb_disponibles']);
-        $available = $copies - $borrowed;
-        $year = $data['annee'] !== '' ? (int)$data['annee'] : null;
-
-        try {
-            $stmt = $this->app->db()->prepare(
-                'UPDATE livres
-                 SET isbn = ?, titre = ?, auteur = ?, editeur = ?, annee = ?, categorie_id = ?,
-                     nb_exemplaires = ?, nb_disponibles = ?, updated_at = ?
-                 WHERE id = ? AND deleted_at IS NULL'
-            );
-            $stmt->execute([
-                $isbn,
-                $data['titre'],
-                $data['auteur'],
-                $data['editeur'] !== '' ? $data['editeur'] : null,
-                $year,
-                $categoryId,
-                $copies,
-                $available,
-                date('Y-m-d H:i:s'),
-                $bookId
-            ]);
-
-            AuditLog::log('update', 'livre', $bookId, ['isbn' => $isbn, 'titre' => $data['titre']]);
-            Flash::success('Le livre a été modifié.');
-            $this->app->redirect('/livres/' . $bookId);
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la modification de livre : ' . $e->getMessage());
-            $this->renderForm($data, ['general' => 'Impossible de modifier le livre. Vérifiez son ISBN et réessayez.'], true, 500, $bookId);
-        }
+        Db::update('livres', $fields + ['updated_at' => Db::now()], 'id = ?', [$livre['id']]);
+        AuditLog::log('modification', 'livre', (int) $livre['id'], ['champs' => $changes ?: ['aucun']]);
+        Flash::success('Livre « ' . $data['titre'] . ' » mis à jour.');
+        $this->redirect('/livres/' . $livre['id']);
     }
 
-    public function delete(string $id): void
+    public function delete($id): void
     {
-        $bookId = $this->parseId($id);
-        if ($bookId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        if (!$this->checkCsrf('/livres/' . $bookId)) {
-            return;
-        }
-
-        $livre = $this->findActiveBook($bookId);
+        $livre = $this->find($id);
         if (!$livre) {
-            $this->renderNotFound();
+            View::notFound();
             return;
         }
-
-        try {
-            $now = date('Y-m-d H:i:s');
-            $stmt = $this->app->db()->prepare(
-                'UPDATE livres SET deleted_at = ?, updated_at = ?
-                 WHERE id = ? AND deleted_at IS NULL'
-            );
-            $stmt->execute([$now, $now, $bookId]);
-
-            AuditLog::log('delete', 'livre', $bookId, ['isbn' => $livre['isbn'], 'titre' => $livre['titre']]);
-            Flash::success('Le livre a été supprimé. Son historique d’emprunts est conservé.');
-            $this->app->redirect('/livres');
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la suppression de livre : ' . $e->getMessage());
-            Flash::error('Impossible de supprimer le livre pour le moment.');
-            $this->app->redirect('/livres/' . $bookId);
+        if (!$this->csrfOk('/livres/' . $livre['id'])) {
+            return;
         }
-    }
-
-    private function renderForm(array $data, array $errors = [], bool $isEdit = false, int $status = 200, ?int $id = null): void
-    {
-        if ($status !== 200) {
-            $this->app->response()->status($status);
+        $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
+        if ($empruntes > 0) {
+            Flash::error("Suppression impossible : $empruntes exemplaire(s) de ce livre sont actuellement empruntés.");
+            $this->redirect('/livres/' . $livre['id']);
+            return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE'
-        );
-        $stmt->execute();
-
-        $this->renderPage($isEdit ? 'Modifier un livre' : 'Nouveau livre', 'livres/form', [
-            'formData' => $data,
-            'categories' => $stmt->fetchAll(),
-            'errors' => $errors,
-            'isEdit' => $isEdit,
-            'bookId' => $id
-        ]);
+        Db::update('livres', ['deleted_at' => Db::now(), 'updated_at' => Db::now()], 'id = ?', [$livre['id']]);
+        AuditLog::log('suppression', 'livre', (int) $livre['id'], ['titre' => $livre['titre']]);
+        Flash::success('« ' . $livre['titre'] . ' » placé dans la corbeille. Les emprunts passés qui le concernent restent lisibles.');
+        $this->redirect(ListQuery::backUrl('livres', '/livres'));
     }
 
-    private function renderPage(string $title, string $view, array $data = []): void
+    /* ---------- outils ---------- */
+
+    private function find($id): ?array
     {
-        $data['csrf_token'] = Csrf::get();
-        $this->app->render('layout', [
-            'title' => $title,
-            'contentView' => $view,
-            'contentData' => $data,
-            'flashMessages' => Flash::get()
-        ]);
+        $id = $this->id($id);
+        return $id ? Db::one(
+            'SELECT l.*, c.nom AS categorie_nom, c.deleted_at AS categorie_supprimee FROM livres l LEFT JOIN categories c ON c.id = l.categorie_id
+             WHERE l.id = ? AND l.deleted_at IS NULL',
+            [$id]
+        ) : null;
     }
 
-    private function renderNotFound(): void
+    private function categories(): array
     {
-        $this->app->response()->status(404);
-        $this->renderPage('Page non trouvée', 'errors/404');
+        return Db::all('SELECT id, nom FROM categories WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE');
     }
 
-    private function checkCsrf(string $redirectTo): bool
+    private function validate(array $data, ?int $currentId, int $empruntes): array
     {
-        if (Csrf::check()) {
-            return true;
+        $year = (int) date('Y');
+        $v = (new Validator($data))
+            ->required('isbn', 'ISBN')
+            ->custom('isbn', [self::class, 'isbnValide'], 'ISBN invalide : 10 ou 13 chiffres (tirets autorisés), clé de contrôle comprise. Ex : 978-2-07-036822-8.')
+            ->required('titre', 'Titre')->maxLength('titre', 200, 'Titre')
+            ->required('auteur', 'Auteur')->maxLength('auteur', 150, 'Auteur')
+            ->maxLength('editeur', 100, 'Éditeur')
+            ->integer('annee', 'Année', 1450, $year)
+            ->required('categorie_id', 'Catégorie')
+            ->custom('categorie_id', fn ($id) => (bool) Db::value('SELECT 1 FROM categories WHERE id = ? AND deleted_at IS NULL', [$id]), 'Choisissez une catégorie de la liste.')
+            ->required('nb_exemplaires', 'Nombre d\'exemplaires')->integer('nb_exemplaires', 'Nombre d\'exemplaires', 0, 500);
+
+        if (!$v->error('nb_exemplaires') && (int) $data['nb_exemplaires'] < $empruntes) {
+            $v->addError('nb_exemplaires', "Impossible de descendre sous $empruntes : ce nombre d'exemplaires est actuellement emprunté.");
         }
-
-        Flash::error('Le formulaire a expiré. Veuillez réessayer.');
-        $this->app->redirect($redirectTo);
-        return false;
-    }
-
-    private function formData(): array
-    {
-        $input = $this->app->request()->data;
-        $fields = ['isbn', 'titre', 'auteur', 'editeur', 'annee', 'categorie_id', 'nb_exemplaires'];
-        $data = [];
-        foreach ($fields as $field) {
-            $data[$field] = is_string($input[$field] ?? null) ? trim($input[$field]) : '';
+        if (!$v->error('isbn')) {
+            $isbn = self::normaliserIsbn($data['isbn']);
+            $other = Db::one("SELECT id, deleted_at FROM livres WHERE replace(isbn, '-', '') = ? AND id != ?", [$isbn, $currentId ?? 0]);
+            if ($other) {
+                $v->addError('isbn', $other['deleted_at'] ? 'Un livre avec cet ISBN est dans la corbeille : restaurez-le plutôt.' : 'Un livre avec cet ISBN existe déjà dans le catalogue.');
+            }
         }
-
-        return $data;
+        return $v->errors();
     }
 
-    private function emptyFormData(): array
+    private function fields(array $data): array
     {
         return [
-            'isbn' => '',
-            'titre' => '',
-            'auteur' => '',
-            'editeur' => '',
-            'annee' => '',
-            'categorie_id' => '',
-            'nb_exemplaires' => '1'
+            'isbn' => trim($data['isbn']),
+            'titre' => $data['titre'],
+            'auteur' => $data['auteur'],
+            'editeur' => ($data['editeur'] ?? '') !== '' ? $data['editeur'] : null,
+            'annee' => ($data['annee'] ?? '') !== '' ? (int) $data['annee'] : null,
+            'categorie_id' => (int) $data['categorie_id'],
+            'nb_exemplaires' => (int) $data['nb_exemplaires'],
         ];
     }
 
-    private function validateBook(array $data, ?int $excludeId = null): array
+    public static function normaliserIsbn(string $isbn): string
     {
-        $errors = [];
-        $isbn = $this->normalizeIsbn($data['isbn']);
-        if ($isbn === null) {
-            $errors['isbn'] = 'Saisissez un ISBN-10 ou ISBN-13 valide (chiffres, espaces ou tirets).';
-        } else {
-            $sql = "SELECT id FROM livres WHERE REPLACE(REPLACE(UPPER(isbn), '-', ''), ' ', '') = ?";
-            $params = [$isbn];
-            if ($excludeId !== null) {
-                $sql .= ' AND id != ?';
-                $params[] = $excludeId;
-            }
-            $stmt = $this->app->db()->prepare($sql);
-            $stmt->execute($params);
-            if ($stmt->fetch()) {
-                $errors['isbn'] = 'Cet ISBN est déjà utilisé.';
-            }
-        }
-
-        foreach (['titre' => 'titre', 'auteur' => 'auteur'] as $field => $label) {
-            if ($data[$field] === '') {
-                $errors[$field] = 'Le ' . $label . ' est obligatoire.';
-            } elseif (strlen($data[$field]) > 200) {
-                $errors[$field] = 'Ce champ ne doit pas dépasser 200 caractères.';
-            }
-        }
-        if (strlen($data['editeur']) > 150) {
-            $errors['editeur'] = 'L’éditeur ne doit pas dépasser 150 caractères.';
-        }
-
-        if ($data['annee'] !== '') {
-            $year = filter_var($data['annee'], FILTER_VALIDATE_INT);
-            if ($year === false || $year < 1 || $year > (int)date('Y') + 1) {
-                $errors['annee'] = 'Saisissez une année valide.';
-            }
-        }
-
-        $copies = filter_var($data['nb_exemplaires'], FILTER_VALIDATE_INT);
-        if ($copies === false || $copies < 0 || $copies > 1000000) {
-            $errors['nb_exemplaires'] = 'Le nombre d’exemplaires doit être un entier entre 0 et 1 000 000.';
-        }
-
-        if ($data['categorie_id'] !== '') {
-            $categoryId = filter_var($data['categorie_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($categoryId === false) {
-                $errors['categorie_id'] = 'Sélectionnez une catégorie valide.';
-            } else {
-                $stmt = $this->app->db()->prepare(
-                    'SELECT id FROM categories WHERE id = ? AND deleted_at IS NULL'
-                );
-                $stmt->execute([$categoryId]);
-                if (!$stmt->fetch()) {
-                    $errors['categorie_id'] = 'La catégorie sélectionnée n’existe plus.';
-                }
-            }
-        }
-
-        return $errors;
+        return strtoupper(str_replace(['-', ' '], '', $isbn));
     }
 
-    private function normalizeIsbn(string $isbn): ?string
+    /** Verifie la cle de controle d'un ISBN-10 ou ISBN-13 */
+    public static function isbnValide(string $isbn): bool
     {
-        $normalized = preg_replace('/[\s-]+/', '', strtoupper(trim($isbn)));
-        if ($normalized === null) {
-            return null;
+        $isbn = self::normaliserIsbn($isbn);
+        if (preg_match('/^\d{9}[\dX]$/', $isbn)) {
+            $sum = 0;
+            for ($i = 0; $i < 10; $i++) {
+                $digit = $isbn[$i] === 'X' ? 10 : (int) $isbn[$i];
+                $sum += $digit * (10 - $i);
+            }
+            return $sum % 11 === 0;
         }
-
-        if (preg_match('/^\d{13}$/', $normalized) === 1) {
-            return $normalized;
+        if (preg_match('/^\d{13}$/', $isbn)) {
+            $sum = 0;
+            for ($i = 0; $i < 13; $i++) {
+                $sum += (int) $isbn[$i] * ($i % 2 === 0 ? 1 : 3);
+            }
+            return $sum % 10 === 0;
         }
-        if (preg_match('/^\d{9}[\dX]$/', $normalized) === 1) {
-            return $normalized;
-        }
-
-        return null;
-    }
-
-    private function findActiveBook(int $id): ?array
-    {
-        $stmt = $this->app->db()->prepare(
-            'SELECT * FROM livres WHERE id = ? AND deleted_at IS NULL'
-        );
-        $stmt->execute([$id]);
-        $livre = $stmt->fetch();
-
-        return $livre ?: null;
-    }
-
-    private function parseId(string $id): ?int
-    {
-        $validatedId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        return $validatedId === false ? null : $validatedId;
+        return false;
     }
 }

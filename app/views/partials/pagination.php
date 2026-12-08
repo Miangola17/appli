@@ -1,147 +1,44 @@
 <?php
-
 /**
- * Partial de pagination
- * 
- * Variables attendues :
- * - int $currentPage : page actuelle (1-based)
- * - int $totalPages : nombre total de pages
- * - string $baseUrl : URL de base (sans paramètre page)
- * - array $queryParams : paramètres GET supplémentaires à conserver (optionnel)
+ * Pagination + resume + choix du nombre de lignes. Toutes les infos sont dans l'URL.
+ *
+ * @var \app\core\ListQuery $list
  */
-
-$currentPage = $currentPage ?? 1;
-$totalPages = $totalPages ?? 1;
-$baseUrl = $baseUrl ?? $_SERVER['REQUEST_URI'] ?? '/';
-$queryParams = $queryParams ?? $_GET ?? [];
-
-// Construire l'URL avec les paramètres
-function buildPageUrl(string $baseUrl, int $page, array $queryParams): string {
-    $params = $queryParams;
-    $params['page'] = $page;
-    
-    // Supprimer les paramètres vides
-    $params = array_filter($params, fn($v) => $v !== '' && $v !== null);
-    
-    if (empty($params)) {
-        return $baseUrl;
-    }
-    
-    return $baseUrl . (str_contains($baseUrl, '?') ? '&' : '?') . http_build_query($params);
-}
-
-if ($totalPages <= 1) {
-    return;
-}
+$page = $list->page();
+$pages = $list->totalPages();
+$window = array_unique(array_filter([1, $page - 2, $page - 1, $page, $page + 1, $page + 2, $pages], fn ($p) => $p >= 1 && $p <= $pages));
+sort($window);
 ?>
-
-<nav class="pagination" aria-label="Pagination">
-    <ul class="pagination__list">
-        <!-- Lien première page -->
-        <?php if ($currentPage > 1): ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, 1, $queryParams)) ?>" 
-                   class="pagination__link pagination__link--first"
-                   aria-label="Première page">
-                    &laquo;&laquo;
-                </a>
-            </li>
-        <?php else: ?>
-            <li class="pagination__item pagination__item--disabled">
-                <span class="pagination__link pagination__link--first" aria-hidden="true">&laquo;&laquo;</span>
-            </li>
-        <?php endif; ?>
-
-        <!-- Lien page précédente -->
-        <?php if ($currentPage > 1): ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, $currentPage - 1, $queryParams)) ?>" 
-                   class="pagination__link pagination__link--prev"
-                   aria-label="Page précédente">
-                    &laquo;
-                </a>
-            </li>
-        <?php else: ?>
-            <li class="pagination__item pagination__item--disabled">
-                <span class="pagination__link pagination__link--prev" aria-hidden="true">&laquo;</span>
-            </li>
-        <?php endif; ?>
-
-        <!-- Pages autour de la page actuelle -->
-        <?php
-        $start = max(1, $currentPage - 2);
-        $end = min($totalPages, $currentPage + 2);
-        
-        if ($start > 1): ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, 1, $queryParams)) ?>" 
-                   class="pagination__link">1</a>
-            </li>
-            <?php if ($start > 2): ?>
-                <li class="pagination__item pagination__item--ellipsis">
-                    <span class="pagination__ellipsis">&hellip;</span>
-                </li>
-            <?php endif; ?>
-        <?php endif; ?>
-        
-        <?php for ($i = $start; $i <= $end; $i++): ?>
-            <?php if ($i === $currentPage): ?>
-                <li class="pagination__item pagination__item--active">
-                    <span class="pagination__link pagination__link--current" 
-                          aria-current="page"><?= e($i) ?></span>
-                </li>
-            <?php else: ?>
-                <li class="pagination__item">
-                    <a href="<?= e(buildPageUrl($baseUrl, $i, $queryParams)) ?>" 
-                       class="pagination__link"><?= e($i) ?></a>
-                </li>
-            <?php endif; ?>
-        <?php endfor; ?>
-        
-        <?php if ($end < $totalPages): ?>
-            <?php if ($end < $totalPages - 1): ?>
-                <li class="pagination__item pagination__item--ellipsis">
-                    <span class="pagination__ellipsis">&hellip;</span>
-                </li>
-            <?php endif; ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, $totalPages, $queryParams)) ?>" 
-                   class="pagination__link"><?= e($totalPages) ?></a>
-            </li>
-        <?php endif; ?>
-
-        <!-- Lien page suivante -->
-        <?php if ($currentPage < $totalPages): ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, $currentPage + 1, $queryParams)) ?>" 
-                   class="pagination__link pagination__link--next"
-                   aria-label="Page suivante">
-                    &raquo;
-                </a>
-            </li>
-        <?php else: ?>
-            <li class="pagination__item pagination__item--disabled">
-                <span class="pagination__link pagination__link--next" aria-hidden="true">&raquo;</span>
-            </li>
-        <?php endif; ?>
-
-        <!-- Lien dernière page -->
-        <?php if ($currentPage < $totalPages): ?>
-            <li class="pagination__item">
-                <a href="<?= e(buildPageUrl($baseUrl, $totalPages, $queryParams)) ?>" 
-                   class="pagination__link pagination__link--last"
-                   aria-label="Dernière page">
-                    &raquo;&raquo;
-                </a>
-            </li>
-        <?php else: ?>
-            <li class="pagination__item pagination__item--disabled">
-                <span class="pagination__link pagination__link--last" aria-hidden="true">&raquo;&raquo;</span>
-            </li>
-        <?php endif; ?>
-    </ul>
-    
-    <div class="pagination__info">
-        Page <?= e($currentPage) ?> sur <?= e($totalPages) ?>
-    </div>
-</nav>
+<div class="pager">
+    <p class="pager__summary"><?= e($list->summary()) ?></p>
+    <?php if ($pages > 1): ?>
+        <nav aria-label="Pagination">
+            <ul class="pager__list">
+                <li><?php if ($page > 1): ?><a class="pager__link" href="<?= e($list->url(['page' => $page - 1])) ?>" rel="prev">‹ Précédent</a><?php else: ?><span class="pager__link is-disabled">‹ Précédent</span><?php endif; ?></li>
+                <?php $prev = 0; foreach ($window as $p): ?>
+                    <?php if ($p - $prev > 1): ?><li><span class="pager__gap">…</span></li><?php endif; ?>
+                    <li>
+                        <?php if ($p === $page): ?>
+                            <span class="pager__link is-current" aria-current="page"><?= $p ?></span>
+                        <?php else: ?>
+                            <a class="pager__link" href="<?= e($list->url(['page' => $p])) ?>" aria-label="Page <?= $p ?>"><?= $p ?></a>
+                        <?php endif; ?>
+                    </li>
+                <?php $prev = $p; endforeach; ?>
+                <li><?php if ($page < $pages): ?><a class="pager__link" href="<?= e($list->url(['page' => $page + 1])) ?>" rel="next">Suivant ›</a><?php else: ?><span class="pager__link is-disabled">Suivant ›</span><?php endif; ?></li>
+            </ul>
+        </nav>
+    <?php endif; ?>
+    <form method="get" class="pager__per-page" data-autosubmit-form>
+        <?php foreach ($_GET as $k => $v): if (in_array($k, ['par_page', 'page'], true) || !is_string($v)) continue; ?>
+            <input type="hidden" name="<?= e($k) ?>" value="<?= e($v) ?>">
+        <?php endforeach; ?>
+        <label for="par_page">Lignes par page</label>
+        <select id="par_page" name="par_page" data-autosubmit>
+            <?php foreach (\app\core\ListQuery::PER_PAGE_CHOICES as $n): ?>
+                <option value="<?= $n ?>"<?= $n === $list->perPage() ? ' selected' : '' ?>><?= $n ?></option>
+            <?php endforeach; ?>
+        </select>
+        <noscript><button class="btn btn--small" type="submit">OK</button></noscript>
+    </form>
+</div>

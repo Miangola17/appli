@@ -12,6 +12,11 @@ class MailService
 {
     private string $logPath;
 
+    private static function baseUrl(): string
+    {
+        return \Flight::get('app.config')['app']['url'] ?? 'http://localhost:8000';
+    }
+
     public function __construct()
     {
         $this->logPath = __DIR__ . '/../../log/emails.log';
@@ -56,7 +61,7 @@ class MailService
      */
     public function sendPasswordReset(string $to, string $token): bool
     {
-        $resetLink = "http://localhost:8000/reinitialisation-mot-de-passe?token=" . $token;
+        $resetLink = self::baseUrl() . "/reinitialisation-mot-de-passe?token=" . $token;
         
         $subject = "Reinitialisation de votre mot de passe - Bibliotheque";
         $body = "Bonjour,\n\n" .
@@ -80,7 +85,7 @@ class MailService
      */
     public function sendEmailVerification(string $to, string $token): bool
     {
-        $verifyLink = "http://localhost:8000/verification-email?token=" . $token;
+        $verifyLink = self::baseUrl() . "/verification-email?token=" . $token;
         
         $subject = "Verification de votre adresse email - Bibliotheque";
         $body = "Bonjour,\n\n" .

@@ -1,87 +1,61 @@
 <?php
 
-/**********************************************
- *      FlightPHP Skeleton Sample Config      *
- **********************************************
- *
- * Copy this file to config.php and update values as needed.
- * All settings are required unless marked as optional.
- *
- * Example:
- *   cp app/config/config_sample.php app/config/config.php
- *
- * This file is NOT tracked by git. Store sensitive credentials here.
- **********************************************/
+/*
+ * Configuration de l'application.
+ * Copier ce fichier en app/config/config.php (non versionne).
+ * Les valeurs sensibles ou propres a la machine viennent du fichier .env.
+ */
 
-/**********************************************
- *         Application Environment            *
- **********************************************/
-// Set your timezone (e.g., 'America/New_York', 'UTC')
-date_default_timezone_set('UTC');
+use app\core\Env;
 
-// Error reporting level (E_ALL recommended for development)
+date_default_timezone_set(Env::get('APP_TIMEZONE', 'Indian/Antananarivo'));
 error_reporting(E_ALL);
-
-// Character encoding
-if (function_exists('mb_internal_encoding') === true) {
-	mb_internal_encoding('UTF-8');
+if (function_exists('mb_internal_encoding')) {
+    mb_internal_encoding('UTF-8');
 }
 
-// Default Locale Change as needed or feel free to remove.
-if (function_exists('setlocale') === true) {
-	setlocale(LC_ALL, 'en_US.UTF-8');
+$ds = DIRECTORY_SEPARATOR;
+$rootDir = dirname(__DIR__, 2);
+$dbPath = Env::get('DB_FILE_PATH', 'storage/database.sqlite');
+if ($dbPath[0] !== '/' && !preg_match('/^[A-Za-z]:\\\\/', $dbPath)) {
+    $dbPath = $rootDir . $ds . $dbPath;
 }
 
-/**********************************************
- *           FlightPHP Core Settings          *
- **********************************************/
+/** @var \flight\Engine $app */
+$app->set('flight.base_url', '/');
+$app->set('flight.case_sensitive', false);
+$app->set('flight.log_errors', false);
+$app->set('flight.handle_errors', true);
+$app->set('flight.views.path', $rootDir . $ds . 'app' . $ds . 'views');
+$app->set('flight.views.extension', '.php');
+$app->set('flight.content_length', false);
 
-// Get the $app var to use below
-if (empty($app) === true) {
-	$app = Flight::app();
-}
-
-// This autoloads your code in the app directory so you don't have to require_once everything
-// You'll need to namespace your classes with "app\folder\" to include them properly
-$app->path(__DIR__ . $ds . '..' . $ds . '..');
-
-// Core config variables
-$app->set('flight.base_url', '/',);           // Base URL for your app. Change if app is in a subdirectory (e.g., '/myapp/')
-$app->set('flight.case_sensitive', false);    // Set true for case sensitive routes. Default: false
-$app->set('flight.log_errors', true);         // Log errors to file. Recommended: true in production
-$app->set('flight.handle_errors', false);     // Let Tracy handle errors if false. Set true to use Flight's error handler
-$app->set('flight.views.path', __DIR__ . $ds . '..' . $ds . 'views'); // Path to views/templates
-$app->set('flight.views.extension', '.php');  // View file extension (e.g., '.php', '.latte')
-$app->set('flight.content_length', false);    // Send content length header. Usually false unless required by proxy
-
-// Generate a CSP nonce for each request and store in $app
-$nonce = bin2hex(random_bytes(16));
-$app->set('csp_nonce', $nonce);
-
-/**********************************************
- *           User Configuration               *
- **********************************************/
 return [
-	/**************************************
-	 *         Database Settings          *
-	 **************************************/
-	'database' => [
-		// MySQL Example:
-		// 'host'     => 'localhost',      // Database host (e.g., 'localhost', 'db.example.com')
-		// 'dbname'   => 'your_db_name',   // Database name (e.g., 'flightphp')
-		// 'user'     => 'your_username',  // Database user (e.g., 'root')
-		// 'password' => 'your_password',  // Database password (never commit real passwords)
-
-		// SQLite Example:
-		'file_path' => __DIR__ . $ds . '..' . $ds . '..' . $ds . 'storage' . $ds . 'database.sqlite', // Path to SQLite file
-	],
-
-	// Google OAuth Credentials
-	// 'google_oauth' => [
-	//     'client_id'     => 'your_client_id',     // Google API client ID
-	//     'client_secret' => 'your_client_secret', // Google API client secret
-	//     'redirect_uri'  => 'your_redirect_uri',  // Redirect URI for OAuth callback
-	// ],
-
-	// Add more configuration sections below as needed
+    'app' => [
+        'name' => Env::get('APP_NAME', 'Bibliothèque'),
+        // false en demonstration : aucune trace technique affichee
+        'debug' => Env::bool('APP_DEBUG', false),
+        'url' => rtrim(Env::get('APP_URL', 'http://localhost:8000'), '/'),
+        'log_dir' => $rootDir . $ds . 'log',
+    ],
+    'database' => [
+        'file_path' => $dbPath,
+    ],
+    'session' => [
+        // Duree d'inactivite avant deconnexion (secondes). OWASP Session Management Cheat Sheet : 15 a 30 min.
+        'lifetime' => (int) Env::get('SESSION_LIFETIME', 1800),
+    ],
+    'security' => [
+        // Blocage temporaire apres X echecs de connexion sur une fenetre de N secondes
+        'login_max_attempts' => (int) Env::get('LOGIN_MAX_ATTEMPTS', 5),
+        'login_window' => (int) Env::get('LOGIN_WINDOW', 900),
+        // Duree de validite des jetons (secondes)
+        'reset_token_lifetime' => 3600,
+        'verify_token_lifetime' => 86400,
+    ],
+    'loans' => [
+        // Duree de pret par defaut (jours) et maximum autorise
+        'default_days' => 14,
+        'max_days' => 60,
+    ],
 ];

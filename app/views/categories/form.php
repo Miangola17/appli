@@ -1,48 +1,27 @@
 <?php
-$formData = $formData ?? [];
-$errors = $errors ?? [];
-$isEdit = $isEdit ?? false;
-$action = $isEdit ? '/categories/' . (int)$categoryId : '/categories';
+/**
+ * @var array $categorie
+ * @var string $action
+ * @var string $cancelUrl
+ * @var string $title
+ */
 ?>
+<div class="page-head"><div><h1><?= e($title) ?></h1><p class="page-head__sub">Les champs marqués <span class="req">*</span> sont obligatoires.</p></div></div>
 
-<div class="page-header">
-    <div class="page-header__title">
-        <h1><?= $isEdit ? 'Modifier une catégorie' : 'Nouvelle catégorie' ?></h1>
+<form method="post" action="<?= e($action) ?>" class="card form form--narrow" data-submit-once novalidate>
+    <?= csrf_field() ?>
+    <div class="field">
+        <label for="nom">Nom <span class="req">*</span></label>
+        <input type="text" id="nom" name="nom" value="<?= e(old('nom', $categorie['nom'] ?? '')) ?>" maxlength="80" required<?= field_attrs('nom') ?>>
+        <?= field_message('nom') ?>
     </div>
-    <div class="page-header__actions">
-        <a href="<?= $isEdit ? '/categories/' . (int)$categoryId : '/categories' ?>" class="btn btn-secondary">Annuler</a>
+    <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="3" maxlength="500"<?= field_attrs('description') ?>><?= e(old('description', $categorie['description'] ?? '')) ?></textarea>
+        <?= field_message('description') ?>
     </div>
-</div>
-
-<div class="page-content">
-    <?php if (!empty($errors)): ?>
-        <div class="flash flash-error" role="alert">
-            <?php foreach ($errors as $error): ?>
-                <p><?= e($error) ?></p>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-
-    <div class="card">
-        <div class="card__body">
-            <form action="<?= e($action) ?>" method="POST">
-                <input type="hidden" name="_csrf_token" value="<?= e($csrf_token) ?>">
-
-                <div class="form-group">
-                    <label for="nom" class="form-label">Nom <span class="required">*</span></label>
-                    <input type="text" id="nom" name="nom" class="form-input" maxlength="100" required value="<?= e($formData['nom'] ?? '') ?>">
-                </div>
-
-                <div class="form-group">
-                    <label for="description" class="form-label">Description</label>
-                    <textarea id="description" name="description" class="form-textarea" maxlength="1000" rows="4"><?= e($formData['description'] ?? '') ?></textarea>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary"><?= $isEdit ? 'Enregistrer' : 'Créer la catégorie' ?></button>
-                    <a href="/categories" class="btn btn-secondary">Annuler</a>
-                </div>
-            </form>
-        </div>
+    <div class="form__actions">
+        <a class="btn btn--ghost" href="<?= e($cancelUrl) ?>">Annuler</a>
+        <button type="submit" class="btn btn--primary" data-loading-text="Enregistrement…">Enregistrer</button>
     </div>
-</div>
+</form>

@@ -2,319 +2,206 @@
 
 namespace app\controllers;
 
-use app\core\Csrf;
+use app\core\Db;
 use app\core\Flash;
+use app\core\Form;
+use app\core\ListQuery;
+use app\core\Validator;
+use app\core\View;
 use app\models\AuditLog;
-use flight\Engine;
 
-class CategorieController
+/**
+ * CategorieController - categories (genres) des livres.
+ * Lecture : bibliothecaire et plus. Ecriture : gestionnaire et plus.
+ */
+class CategorieController extends BaseController
 {
-    private Engine $app;
-
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
     public function index(): void
     {
-        $stmt = $this->app->db()->prepare(
-            'SELECT c.id, c.nom, c.description, COUNT(l.id) AS livres_count
-             FROM categories c
-             LEFT JOIN livres l ON l.categorie_id = c.id AND l.deleted_at IS NULL
-             WHERE c.deleted_at IS NULL
-             GROUP BY c.id
-             ORDER BY c.nom COLLATE NOCASE'
-        );
-        $stmt->execute();
+        $list = new ListQuery('categories', [
+            'nom' => 'c.nom COLLATE NOCASE',
+            'livres' => 'nb_livres',
+            'disponibles' => 'nb_disponibles',
+        ], 'nom');
 
-        $this->renderPage('Catégories', 'categories/liste', [
-            'categories' => $stmt->fetchAll()
+        $where = 'c.deleted_at IS NULL';
+        $params = [];
+        if ($list->search() !== '') {
+            $where .= " AND (c.nom LIKE ? ESCAPE '\\' OR c.description LIKE ? ESCAPE '\\')";
+            $params = [$list->like(), $list->like()];
+        }
+        $rows = $list->fetch(
+            'SELECT c.*,
+                (SELECT COUNT(*) FROM livres l WHERE l.categorie_id = c.id AND l.deleted_at IS NULL) AS nb_livres,
+                (SELECT COALESCE(SUM(l.nb_disponibles), 0) FROM livres l WHERE l.categorie_id = c.id AND l.deleted_at IS NULL) AS nb_disponibles',
+            "FROM categories c WHERE $where",
+            $params
+        );
+        $this->render('categories/liste', [
+            'title' => 'Catégories',
+            'list' => $list,
+            'categories' => $rows,
+            'filtered' => $list->isFiltered([]),
+        ]);
+    }
+
+    public function show($id): void
+    {
+        $categorie = $this->find($id);
+        if (!$categorie) {
+            View::notFound('Cette catégorie n\'existe pas ou a été mise à la corbeille.');
+            return;
+        }
+        $stats = Db::one(
+            'SELECT COUNT(*) AS nb_livres, COALESCE(SUM(nb_exemplaires), 0) AS nb_exemplaires, COALESCE(SUM(nb_disponibles), 0) AS nb_disponibles
+             FROM livres WHERE categorie_id = ? AND deleted_at IS NULL',
+            [$categorie['id']]
+        );
+        $livres = Db::all(
+            'SELECT id, titre, auteur, annee, nb_exemplaires, nb_disponibles FROM livres
+             WHERE categorie_id = ? AND deleted_at IS NULL ORDER BY titre COLLATE NOCASE LIMIT 50',
+            [$categorie['id']]
+        );
+        $this->render('categories/fiche', [
+            'title' => $categorie['nom'],
+            'breadcrumb' => [['Catégories', ListQuery::backUrl('categories', '/categories')], [$categorie['nom'], null]],
+            'categorie' => $categorie,
+            'stats' => $stats,
+            'livres' => $livres,
+            'historique' => can('gestionnaire') ? AuditLog::forEntity('categorie', (int) $categorie['id']) : [],
+            'backUrl' => ListQuery::backUrl('categories', '/categories'),
         ]);
     }
 
     public function create(): void
     {
-        $this->renderForm([
-            'nom' => '',
-            'description' => ''
+        if (!$this->allow('gestionnaire')) {
+            return;
+        }
+        $this->render('categories/form', [
+            'title' => 'Nouvelle catégorie',
+            'breadcrumb' => [['Catégories', ListQuery::backUrl('categories', '/categories')], ['Nouvelle catégorie', null]],
+            'categorie' => [],
+            'action' => '/categories',
+            'cancelUrl' => ListQuery::backUrl('categories', '/categories'),
         ]);
     }
 
     public function store(): void
     {
-        if (!$this->checkCsrf('/categories/nouveau')) {
+        if (!$this->allow('gestionnaire') || !$this->csrfOk('/categories/nouveau')) {
             return;
         }
-
-        $data = $this->formData();
-        $errors = $this->validateCategory($data);
-        if ($errors !== []) {
-            $this->renderForm($data, $errors, false, 422);
+        $data = $this->input();
+        $errors = $this->validate($data, null);
+        if ($errors) {
+            Form::fail($data, $errors);
+            $this->redirect('/categories/nouveau');
             return;
         }
-
-        try {
-            $now = date('Y-m-d H:i:s');
-            $stmt = $this->app->db()->prepare(
-                'INSERT INTO categories (nom, description, created_at, updated_at)
-                 VALUES (?, ?, ?, ?)'
-            );
-            $stmt->execute([
-                $data['nom'],
-                $data['description'] !== '' ? $data['description'] : null,
-                $now,
-                $now
-            ]);
-
-            $id = (int)$this->app->db()->lastInsertId();
-            AuditLog::log('create', 'categorie', $id, ['nom' => $data['nom']]);
-            Flash::success('La catégorie a été créée.');
-            $this->app->redirect('/categories/' . $id);
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la création de catégorie : ' . $e->getMessage());
-            $this->renderForm($data, ['general' => 'Impossible de créer la catégorie. Vérifiez son nom et réessayez.'], false, 500);
-        }
+        $now = Db::now();
+        $id = Db::insert('categories', [
+            'nom' => $data['nom'],
+            'description' => ($data['description'] ?? '') !== '' ? $data['description'] : null,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        AuditLog::log('creation', 'categorie', $id, ['nom' => $data['nom']]);
+        Flash::success('Catégorie « ' . $data['nom'] . ' » créée.');
+        $this->redirect('/categories/' . $id);
     }
 
-    public function show(string $id): void
+    public function edit($id): void
     {
-        $categoryId = $this->parseId($id);
-        if ($categoryId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom, description, created_at, updated_at
-             FROM categories
-             WHERE id = ? AND deleted_at IS NULL'
-        );
-        $stmt->execute([$categoryId]);
-        $category = $stmt->fetch();
-        if (!$category) {
-            $this->renderNotFound();
+        $categorie = $this->find($id);
+        if (!$categorie) {
+            View::notFound();
             return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, isbn, titre, auteur, nb_exemplaires, nb_disponibles
-             FROM livres
-             WHERE categorie_id = ? AND deleted_at IS NULL
-             ORDER BY titre COLLATE NOCASE'
-        );
-        $stmt->execute([$categoryId]);
-
-        $this->renderPage('Catégorie : ' . $category['nom'], 'categories/fiche', [
-            'category' => $category,
-            'livres' => $stmt->fetchAll()
+        $this->render('categories/form', [
+            'title' => 'Modifier ' . $categorie['nom'],
+            'breadcrumb' => [['Catégories', ListQuery::backUrl('categories', '/categories')], [$categorie['nom'], '/categories/' . $categorie['id']], ['Modifier', null]],
+            'categorie' => $categorie,
+            'action' => '/categories/' . $categorie['id'],
+            'cancelUrl' => '/categories/' . $categorie['id'],
         ]);
     }
 
-    public function edit(string $id): void
+    public function update($id): void
     {
-        $categoryId = $this->parseId($id);
-        if ($categoryId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        $category = $this->findActiveCategory($categoryId);
-        if (!$category) {
-            $this->renderNotFound();
+        $categorie = $this->find($id);
+        if (!$categorie) {
+            View::notFound();
             return;
         }
-
-        $this->renderForm($category, [], true, 200, $categoryId);
+        if (!$this->csrfOk('/categories/' . $categorie['id'] . '/modifier')) {
+            return;
+        }
+        $data = $this->input();
+        $errors = $this->validate($data, (int) $categorie['id']);
+        if ($errors) {
+            Form::fail($data, $errors);
+            $this->redirect('/categories/' . $categorie['id'] . '/modifier');
+            return;
+        }
+        Db::update('categories', [
+            'nom' => $data['nom'],
+            'description' => ($data['description'] ?? '') !== '' ? $data['description'] : null,
+            'updated_at' => Db::now(),
+        ], 'id = ?', [$categorie['id']]);
+        AuditLog::log('modification', 'categorie', (int) $categorie['id'], ['nom' => $categorie['nom'] === $data['nom'] ? $data['nom'] : $categorie['nom'] . ' → ' . $data['nom']]);
+        Flash::success('Catégorie « ' . $data['nom'] . ' » mise à jour.');
+        $this->redirect('/categories/' . $categorie['id']);
     }
 
-    public function update(string $id): void
+    public function delete($id): void
     {
-        $categoryId = $this->parseId($id);
-        if ($categoryId === null) {
-            $this->renderNotFound();
+        if (!$this->allow('gestionnaire')) {
             return;
         }
-
-        if (!$this->checkCsrf('/categories/' . $categoryId . '/modifier')) {
+        $categorie = $this->find($id);
+        if (!$categorie) {
+            View::notFound();
             return;
         }
-
-        $category = $this->findActiveCategory($categoryId);
-        if (!$category) {
-            $this->renderNotFound();
+        if (!$this->csrfOk('/categories/' . $categorie['id'])) {
             return;
         }
-
-        $data = $this->formData();
-        $errors = $this->validateCategory($data, $categoryId);
-        if ($errors !== []) {
-            $this->renderForm($data, $errors, true, 422, $categoryId);
+        $nb = (int) Db::value('SELECT COUNT(*) FROM livres WHERE categorie_id = ? AND deleted_at IS NULL', [$categorie['id']]);
+        if ($nb > 0) {
+            Flash::error("Suppression impossible : la catégorie contient encore $nb livre(s). Déplacez-les dans une autre catégorie d'abord.");
+            $this->redirect('/categories/' . $categorie['id']);
             return;
         }
-
-        try {
-            $stmt = $this->app->db()->prepare(
-                'UPDATE categories
-                 SET nom = ?, description = ?, updated_at = ?
-                 WHERE id = ? AND deleted_at IS NULL'
-            );
-            $stmt->execute([
-                $data['nom'],
-                $data['description'] !== '' ? $data['description'] : null,
-                date('Y-m-d H:i:s'),
-                $categoryId
-            ]);
-
-            AuditLog::log('update', 'categorie', $categoryId, ['nom' => $data['nom']]);
-            Flash::success('La catégorie a été modifiée.');
-            $this->app->redirect('/categories/' . $categoryId);
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la modification de catégorie : ' . $e->getMessage());
-            $this->renderForm($data, ['general' => 'Impossible de modifier la catégorie. Vérifiez son nom et réessayez.'], true, 500, $categoryId);
-        }
+        Db::update('categories', ['deleted_at' => Db::now(), 'updated_at' => Db::now()], 'id = ?', [$categorie['id']]);
+        AuditLog::log('suppression', 'categorie', (int) $categorie['id'], ['nom' => $categorie['nom']]);
+        Flash::success('Catégorie « ' . $categorie['nom'] . ' » placée dans la corbeille.');
+        $this->redirect(ListQuery::backUrl('categories', '/categories'));
     }
 
-    public function delete(string $id): void
+    private function find($id): ?array
     {
-        $categoryId = $this->parseId($id);
-        if ($categoryId === null) {
-            $this->renderNotFound();
-            return;
-        }
-
-        if (!$this->checkCsrf('/categories/' . $categoryId)) {
-            return;
-        }
-
-        $category = $this->findActiveCategory($categoryId);
-        if (!$category) {
-            $this->renderNotFound();
-            return;
-        }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT COUNT(*) FROM livres
-             WHERE categorie_id = ? AND deleted_at IS NULL'
-        );
-        $stmt->execute([$categoryId]);
-        if ((int)$stmt->fetchColumn() > 0) {
-            Flash::error('Impossible de supprimer cette catégorie : elle contient encore des livres actifs.');
-            $this->app->redirect('/categories/' . $categoryId);
-            return;
-        }
-
-        try {
-            $stmt = $this->app->db()->prepare(
-                'UPDATE categories SET deleted_at = ?, updated_at = ?
-                 WHERE id = ? AND deleted_at IS NULL'
-            );
-            $now = date('Y-m-d H:i:s');
-            $stmt->execute([$now, $now, $categoryId]);
-
-            AuditLog::log('delete', 'categorie', $categoryId, ['nom' => $category['nom']]);
-            Flash::success('La catégorie a été supprimée.');
-            $this->app->redirect('/categories');
-        } catch (\PDOException $e) {
-            error_log('Erreur lors de la suppression de catégorie : ' . $e->getMessage());
-            Flash::error('Impossible de supprimer la catégorie pour le moment.');
-            $this->app->redirect('/categories/' . $categoryId);
-        }
+        $id = $this->id($id);
+        return $id ? Db::one('SELECT * FROM categories WHERE id = ? AND deleted_at IS NULL', [$id]) : null;
     }
 
-    private function renderForm(array $data, array $errors = [], bool $isEdit = false, int $status = 200, ?int $id = null): void
+    private function validate(array $data, ?int $currentId): array
     {
-        if ($status !== 200) {
-            $this->app->response()->status($status);
-        }
-
-        $this->renderPage($isEdit ? 'Modifier une catégorie' : 'Nouvelle catégorie', 'categories/form', [
-            'formData' => $data,
-            'errors' => $errors,
-            'isEdit' => $isEdit,
-            'categoryId' => $id
-        ]);
-    }
-
-    private function renderPage(string $title, string $view, array $data = []): void
-    {
-        $data['csrf_token'] = Csrf::get();
-        $this->app->render('layout', [
-            'title' => $title,
-            'contentView' => $view,
-            'contentData' => $data,
-            'flashMessages' => Flash::get()
-        ]);
-    }
-
-    private function renderNotFound(): void
-    {
-        $this->app->response()->status(404);
-        $this->renderPage('Page non trouvée', 'errors/404');
-    }
-
-    private function checkCsrf(string $redirectTo): bool
-    {
-        if (Csrf::check()) {
-            return true;
-        }
-
-        Flash::error('Le formulaire a expiré. Veuillez réessayer.');
-        $this->app->redirect($redirectTo);
-        return false;
-    }
-
-    private function formData(): array
-    {
-        $input = $this->app->request()->data;
-        return [
-            'nom' => is_string($input['nom'] ?? null) ? trim($input['nom']) : '',
-            'description' => is_string($input['description'] ?? null) ? trim($input['description']) : ''
-        ];
-    }
-
-    private function validateCategory(array $data, ?int $excludeId = null): array
-    {
-        $errors = [];
-        if ($data['nom'] === '') {
-            $errors['nom'] = 'Le nom est obligatoire.';
-        } elseif (strlen($data['nom']) > 100) {
-            $errors['nom'] = 'Le nom ne doit pas dépasser 100 caractères.';
-        } else {
-            $sql = 'SELECT id FROM categories WHERE nom = ? COLLATE NOCASE';
-            $params = [$data['nom']];
-            if ($excludeId !== null) {
-                $sql .= ' AND id != ?';
-                $params[] = $excludeId;
-            }
-            $stmt = $this->app->db()->prepare($sql);
-            $stmt->execute($params);
-            if ($stmt->fetch()) {
-                $errors['nom'] = 'Une catégorie porte déjà ce nom.';
+        $v = (new Validator($data))
+            ->required('nom', 'Nom')->maxLength('nom', 80, 'Nom')
+            ->maxLength('description', 500, 'Description');
+        if (!$v->error('nom')) {
+            $other = Db::one('SELECT id, deleted_at FROM categories WHERE lower(nom) = lower(?) AND id != ?', [$data['nom'], $currentId ?? 0]);
+            if ($other) {
+                $v->addError('nom', $other['deleted_at'] ? 'Une catégorie de ce nom est dans la corbeille : restaurez-la plutôt.' : 'Une catégorie porte déjà ce nom.');
             }
         }
-
-        if (strlen($data['description']) > 1000) {
-            $errors['description'] = 'La description ne doit pas dépasser 1000 caractères.';
-        }
-
-        return $errors;
-    }
-
-    private function findActiveCategory(int $id): ?array
-    {
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom, description FROM categories WHERE id = ? AND deleted_at IS NULL'
-        );
-        $stmt->execute([$id]);
-        $category = $stmt->fetch();
-
-        return $category ?: null;
-    }
-
-    private function parseId(string $id): ?int
-    {
-        $validatedId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-        return $validatedId === false ? null : $validatedId;
+        return $v->errors();
     }
 }

@@ -1,92 +1,74 @@
-<?php use app\core\Flash; ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Corbeille - Bibliotheque</title>
-</head>
-<body>
-    <h1>Corbeille</h1>
+<?php
+/**
+ * @var \app\core\ListQuery $list
+ * @var array $items
+ * @var string $type
+ * @var bool $filtered
+ */
+$tabs = ['' => 'Tout', 'adherent' => 'Adhérents', 'livre' => 'Livres', 'categorie' => 'Catégories', 'emprunt' => 'Emprunts'];
+?>
+<div class="page-head">
+    <div>
+        <h1>Corbeille</h1>
+        <p class="page-head__sub">Éléments supprimés : ils n'apparaissent plus dans les listes mais peuvent être restaurés.<?= can('administrateur') ? ' La suppression définitive est irréversible.' : ' Seul un administrateur peut les supprimer définitivement.' ?></p>
+    </div>
+</div>
 
-    <p><a href="/emprunts">Retour aux emprunts</a></p>
+<nav class="tabs" aria-label="Type d'élément">
+    <?php foreach ($tabs as $key => $label): ?>
+        <a class="tabs__item<?= $type === $key ? ' is-active' : '' ?>" href="<?= e($list->url(['type' => $key ?: null, 'page' => null])) ?>"<?= $type === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach; ?>
+</nav>
 
-    <?php if (Flash::has('error')): ?>
-        <div style="color: red;">
-            <?= e(Flash::get('error')) ?>
-        </div>
-    <?php endif; ?>
+<form method="get" action="/corbeille" class="filters" role="search" data-filters>
+    <div class="field field--grow">
+        <label for="q">Rechercher</label>
+        <input type="search" id="q" name="q" value="<?= e($list->search()) ?>" placeholder="Nom, titre…" data-autosubmit-delay>
+    </div>
+    <?php if ($type): ?><input type="hidden" name="type" value="<?= e($type) ?>"><?php endif; ?>
+    <div class="filters__actions">
+        <button type="submit" class="btn btn--secondary">Rechercher</button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+    </div>
+</form>
 
-    <?php if (Flash::has('success')): ?>
-        <div style="color: green;">
-            <?= e(Flash::get('success')) ?>
-        </div>
-    <?php endif; ?>
-
-    <form method="GET" action="/corbeille">
-        <div>
-            <label for="type">Filtrer par type :</label>
-            <select id="type" name="type">
-                <option value="all" <?= $type === 'all' ? 'selected' : '' ?>>Tous</option>
-                <option value="adherents" <?= $type === 'adherents' ? 'selected' : '' ?>>Adherents</option>
-                <option value="livres" <?= $type === 'livres' ? 'selected' : '' ?>>Livres</option>
-                <option value="categories" <?= $type === 'categories' ? 'selected' : '' ?>>Categories</option>
-                <option value="emprunts" <?= $type === 'emprunts' ? 'selected' : '' ?>>Emprunts</option>
-            </select>
-            <button type="submit">Filtrer</button>
-            <a href="/corbeille">Reinitialiser</a>
-        </div>
-    </form>
-
-    <?php if (empty($items)): ?>
-        <p>La corbeille est vide.</p>
-    <?php else: ?>
-        <table border="1" cellpadding="5" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>Type</th>
-                    <th>Element</th>
-                    <th>Date de suppression</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
+<?php if (!$items): ?>
+    <?php Flight::view()->render('partials/empty', ['filtered' => $filtered, 'resetUrl' => $list->resetUrl(), 'emptyText' => 'La corbeille est vide.']); ?>
+<?php else: ?>
+    <div class="card card--flush">
+        <div class="table-wrap"><table class="table">
+            <thead><tr>
+                <th scope="col"><?= sort_link($list, 'type', 'Type') ?></th>
+                <th scope="col"><?= sort_link($list, 'libelle', 'Élément') ?></th>
+                <th scope="col"><?= sort_link($list, 'date', 'Supprimé le') ?></th>
+                <th scope="col">Actions</th>
+            </tr></thead>
             <tbody>
-                <?php foreach ($items as $item): ?>
-                    <tr>
-                        <td><?= e($item['type']) ?></td>
-                        <td><?= e($item['display_name']) ?></td>
-                        <td><?= $item['deleted_at'] ?></td>
-                        <td>
-                            <form method="POST" action="/corbeille/restaurer" style="display:inline;">
-                                <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+            <?php foreach ($items as $item): ?>
+                <tr>
+                    <td><span class="badge badge--muted"><?= e(entity_label($item['type'])) ?></span></td>
+                    <td><?= e($item['libelle']) ?></td>
+                    <td class="nowrap"><?= date_fr($item['deleted_at'], true) ?></td>
+                    <td class="actions">
+                        <form method="post" action="/corbeille/restaurer">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="type" value="<?= e($item['type']) ?>">
+                            <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                            <button type="submit" class="btn btn--small btn--secondary">↺ Restaurer</button>
+                        </form>
+                        <?php if (can('administrateur')): ?>
+                            <form method="post" action="/corbeille/supprimer" data-confirm="Supprimer définitivement « <?= e($item['libelle']) ?> » ? Cette action est irréversible.">
+                                <?= csrf_field() ?>
                                 <input type="hidden" name="type" value="<?= e($item['type']) ?>">
-                                <input type="hidden" name="id" value="<?= $item['id'] ?>">
-                                <button type="submit">Restaurer</button>
+                                <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
+                                <button type="submit" class="btn btn--small btn--danger-ghost">Supprimer définitivement</button>
                             </form>
-                            <form method="POST" action="/corbeille/supprimer" style="display:inline;" onsubmit="return confirm('Etes-vous sur de vouloir supprimer definitivement cet element ? Cette action est irreversible.');">
-                                <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
-                                <input type="hidden" name="type" value="<?= e($item['type']) ?>">
-                                <input type="hidden" name="id" value="<?= $item['id'] ?>">
-                                <button type="submit">Supprimer definitivement</button>
-                            </form>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
             </tbody>
-        </table>
-
-        <!-- Pagination -->
-        <?php if ($totalPages > 1): ?>
-            <p>
-                Page <?= $page ?> sur <?= $totalPages ?> (<?= $total ?> elements)
-                <?php if ($page > 1): ?>
-                    <a href="/corbeille?page=<?= $page - 1 ?>&type=<?= e($type) ?>">Precedent</a>
-                <?php endif; ?>
-                <?php if ($page < $totalPages): ?>
-                    <a href="/corbeille?page=<?= $page + 1 ?>&type=<?= e($type) ?>">Suivant</a>
-                <?php endif; ?>
-            </p>
-        <?php endif; ?>
-    <?php endif; ?>
-</body>
-</html>
+        </table></div>
+    </div>
+    <?php Flight::view()->render('partials/pagination', ['list' => $list]); ?>
+<?php endif; ?>

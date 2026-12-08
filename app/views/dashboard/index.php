@@ -1,235 +1,143 @@
 <?php
-$periodOptions = [
-    3 => '3 derniers mois',
-    6 => '6 derniers mois',
-    12 => '12 derniers mois'
-];
-$jsonFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_THROW_ON_ERROR;
-$monthLabelsJson = json_encode($monthLabels, $jsonFlags);
-$monthValuesJson = json_encode($monthValues, $jsonFlags);
-$categoryLabelsJson = json_encode($categoryLabels, $jsonFlags);
-$categoryValuesJson = json_encode($categoryValues, $jsonFlags);
-$snapshotPeriod = 'Situation au ' . $calculatedAt;
+/**
+ * @var string $periode
+ * @var array $periodes
+ * @var string $du
+ * @var string $au
+ * @var string $calculeLe
+ * @var array $etat
+ * @var array $stock
+ * @var int $empruntsPeriode
+ * @var int $nouveauxAdherents
+ * @var array $evolution
+ * @var bool $parJour
+ * @var array $parCategorie
+ * @var array $retards
+ */
+$maxEvol = max(1, ...array_column($evolution, 'total'));
+$maxCat = $parCategorie ? max(1, ...array_map('intval', array_column($parCategorie, 'total'))) : 1;
+$tauxDispo = (int) $stock['exemplaires'] > 0 ? round(100 * (int) $stock['disponibles'] / (int) $stock['exemplaires']) : 0;
+$libellePeriode = $periodes[$periode];
+$q = fn (array $p) => '?' . http_build_query($p);
 ?>
-
-<div class="page-header">
-    <div class="page-header__title">
+<div class="page-head">
+    <div>
         <h1>Tableau de bord</h1>
+        <p class="page-head__sub">Calculé le <?= e($calculeLe) ?>. Activité du <?= date_fr($du) ?> au <?= date_fr($au) ?>.</p>
+    </div>
+    <div class="page-head__actions">
+        <a class="btn btn--primary" href="/emprunts/nouveau">＋ Nouvel emprunt</a>
+        <a class="btn btn--secondary" href="/livres/nouveau">＋ Ajouter un livre</a>
     </div>
 </div>
 
-<div class="page-content dashboard">
-    <section class="dashboard-period card" aria-labelledby="dashboard-period-title">
-        <div class="card__body">
-            <form action="/tableau-de-bord" method="GET" class="dashboard-period__form">
-                <div>
-                    <h2 id="dashboard-period-title">Période d’analyse</h2>
-                    <p>Du <?= e($periodStart) ?> au <?= e($periodEnd) ?>. Données calculées le <?= e($calculatedAt) ?>.</p>
-                </div>
-                <div class="dashboard-period__controls">
-                    <label for="periode">Afficher</label>
-                    <select id="periode" name="periode" class="form-select">
-                        <?php foreach ($periodOptions as $months => $label): ?>
-                            <option value="<?= e($months) ?>" <?= $periodMonths === $months ? 'selected' : '' ?>><?= e($label) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <button type="submit" class="btn btn-primary">Appliquer</button>
-                </div>
-            </form>
-        </div>
-    </section>
+<form method="get" action="/tableau-de-bord" class="segmented" aria-label="Période">
+    <span class="segmented__label">Période :</span>
+    <?php foreach ($periodes as $key => $label): ?>
+        <a class="segmented__item<?= $key === $periode ? ' is-active' : '' ?>" href="/tableau-de-bord?periode=<?= e($key) ?>"<?= $key === $periode ? ' aria-current="true"' : '' ?>><?= e($label) ?></a>
+    <?php endforeach; ?>
+</form>
 
-    <section class="dashboard-kpis" aria-label="Indicateurs clés">
-        <article class="dashboard-kpi card">
-            <a href="/emprunts?statut=en_cours" class="dashboard-kpi__link">
-                <span class="dashboard-kpi__label">Emprunts en cours</span>
-                <strong class="dashboard-kpi__value"><?= e($activeLoans) ?></strong>
-                <span class="dashboard-kpi__description">Emprunts actifs, hors suppressions logiques.</span>
-            </a>
-            <p class="dashboard-kpi__period">Période : <?= e($snapshotPeriod) ?><br>Calculé le <?= e($calculatedAt) ?></p>
-        </article>
+<div class="kpis">
+    <a class="kpi" href="/emprunts?statut=en_cours">
+        <span class="kpi__label">Emprunts en cours</span>
+        <strong class="kpi__value"><?= nombre($etat['en_cours']) ?></strong>
+        <span class="kpi__meta">aujourd'hui · voir la liste ›</span>
+    </a>
+    <a class="kpi<?= (int) $etat['en_retard'] > 0 ? ' kpi--alert' : '' ?>" href="/emprunts?statut=en_retard">
+        <span class="kpi__label"><?= (int) $etat['en_retard'] > 0 ? '⚠ ' : '' ?>Emprunts en retard</span>
+        <strong class="kpi__value"><?= nombre($etat['en_retard']) ?></strong>
+        <span class="kpi__meta">retour prévu dépassé · aujourd'hui ›</span>
+    </a>
+    <a class="kpi" href="/emprunts<?= e($q(['du' => $du, 'au' => $au])) ?>">
+        <span class="kpi__label">Emprunts enregistrés</span>
+        <strong class="kpi__value"><?= nombre($empruntsPeriode) ?></strong>
+        <span class="kpi__meta"><?= e($libellePeriode) ?> ›</span>
+    </a>
+    <a class="kpi" href="/livres?disponibilite=disponible">
+        <span class="kpi__label">Exemplaires disponibles</span>
+        <strong class="kpi__value"><?= nombre($stock['disponibles']) ?> <small>/ <?= nombre($stock['exemplaires']) ?></small></strong>
+        <span class="kpi__meta"><?= $tauxDispo ?> % du fonds · aujourd'hui ›</span>
+    </a>
+    <a class="kpi" href="/adherents<?= e($q(['inscrit_du' => $du, 'inscrit_au' => $au])) ?>">
+        <span class="kpi__label">Nouveaux adhérents</span>
+        <strong class="kpi__value"><?= nombre($nouveauxAdherents) ?></strong>
+        <span class="kpi__meta"><?= e($libellePeriode) ?> ›</span>
+    </a>
+</div>
 
-        <article class="dashboard-kpi dashboard-kpi--warning card">
-            <a href="/emprunts?en_retard=1" class="dashboard-kpi__link">
-                <span class="dashboard-kpi__label">Emprunts en retard</span>
-                <strong class="dashboard-kpi__value"><?= e($overdueLoans) ?></strong>
-                <span class="dashboard-kpi__description">Retour prévu avant aujourd’hui.</span>
-            </a>
-            <p class="dashboard-kpi__period">Période : <?= e($snapshotPeriod) ?><br>Calculé le <?= e($calculatedAt) ?></p>
-        </article>
-
-        <article class="dashboard-kpi card">
-            <a href="/livres?disponible=1" class="dashboard-kpi__link">
-                <span class="dashboard-kpi__label">Livres disponibles</span>
-                <strong class="dashboard-kpi__value"><?= e($availableTitles) ?> / <?= e($totalTitles) ?></strong>
-                <span class="dashboard-kpi__description">Titres ayant au moins un exemplaire disponible / titres actifs.</span>
-            </a>
-            <p class="dashboard-kpi__period">Période : <?= e($snapshotPeriod) ?><br>Calculé le <?= e($calculatedAt) ?></p>
-        </article>
-
-        <article class="dashboard-kpi card">
-            <a href="<?= e($newAdherentsUrl) ?>" class="dashboard-kpi__link">
-                <span class="dashboard-kpi__label">Nouveaux adhérents</span>
-                <strong class="dashboard-kpi__value"><?= e($newAdherents) ?></strong>
-                <span class="dashboard-kpi__description">Inscriptions pendant la période sélectionnée.</span>
-            </a>
-            <p class="dashboard-kpi__period">Période : du <?= e($periodStart) ?> au <?= e($periodEnd) ?><br>Calculé le <?= e($calculatedAt) ?></p>
-        </article>
-    </section>
-
-    <section class="dashboard-charts" aria-label="Graphiques d’activité">
-        <article class="dashboard-panel card">
-            <div class="card__body">
-                <h2>Emprunts par mois</h2>
-                <p>Nombre d’emprunts non annulés ni supprimés. Chart.js est utilisé pour ses graphiques en barres responsives ; un tableau de données reste disponible ci-dessous.</p>
-                <div class="dashboard-chart">
-                    <canvas id="loans-by-month" role="img" aria-label="Graphique en barres des emprunts par mois"></canvas>
-                </div>
-                <details class="dashboard-data">
-                    <summary>Afficher les données du graphique</summary>
-                    <table class="table table--compact">
-                        <thead><tr><th>Mois</th><th>Emprunts</th></tr></thead>
-                        <tbody>
-                            <?php foreach ($monthLabels as $index => $label): ?>
-                                <tr><td><?= e($label) ?></td><td><?= e($monthValues[$index]) ?></td></tr>
-                            <?php endforeach; ?>
-                        </tbody>
-                    </table>
-                </details>
-                <p class="dashboard-chart__period">Période : <?= e($periodStart) ?> – <?= e($periodEnd) ?> · Calculé le <?= e($calculatedAt) ?></p>
-            </div>
-        </article>
-
-        <article class="dashboard-panel card">
-            <div class="card__body">
-                <h2>Exemplaires empruntés par catégorie</h2>
-                <p>Quantités empruntées, regroupées par catégorie sur la même période.</p>
-                <?php if ($categoryLabels === []): ?>
-                    <p class="dashboard-empty">Aucune donnée d’emprunt pour cette période.</p>
-                <?php else: ?>
-                    <div class="dashboard-chart dashboard-chart--horizontal">
-                        <canvas id="loans-by-category" role="img" aria-label="Graphique en barres horizontales des exemplaires empruntés par catégorie"></canvas>
+<div class="grid grid--dash">
+    <section class="card">
+        <h2 class="card__title">Emprunts par <?= $parJour ? 'jour' : 'mois' ?></h2>
+        <p class="muted small"><?= e($libellePeriode) ?> · nombre d'emprunts enregistrés (date d'emprunt).</p>
+        <?php if (array_sum(array_column($evolution, 'total')) === 0): ?>
+            <p class="empty empty--small">Aucun emprunt sur cette période.</p>
+        <?php else: ?>
+            <div class="chart-v<?= count($evolution) > 14 ? ' chart-v--dense' : '' ?>" role="img" aria-label="Histogramme des emprunts par <?= $parJour ? 'jour' : 'mois' ?>">
+                <?php foreach ($evolution as $i => $point): ?>
+                    <div class="chart-v__col" title="<?= e($point['label']) ?> : <?= (int) $point['total'] ?> emprunt(s)">
+                        <span class="chart-v__value"><?= (int) $point['total'] ?: '' ?></span>
+                        <span class="chart-v__bar" style="--h: <?= round(100 * $point['total'] / $maxEvol) ?>%"></span>
+                        <span class="chart-v__label<?= (count($evolution) > 14 && $i % 3 !== 0) ? ' is-hidden' : '' ?>"><?= e($point['label']) ?></span>
                     </div>
-                <?php endif; ?>
-                <details class="dashboard-data">
-                    <summary>Afficher les données du graphique</summary>
-                    <?php if ($categoryLabels === []): ?>
-                        <p>Aucune donnée disponible.</p>
-                    <?php else: ?>
-                        <table class="table table--compact">
-                            <thead><tr><th>Catégorie</th><th>Exemplaires empruntés</th></tr></thead>
-                            <tbody>
-                                <?php foreach ($categoryLabels as $index => $label): ?>
-                                    <tr><td><?= e($label) ?></td><td><?= e($categoryValues[$index]) ?></td></tr>
-                                <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    <?php endif; ?>
-                </details>
-                <p class="dashboard-chart__period">Période : <?= e($periodStart) ?> – <?= e($periodEnd) ?> · Calculé le <?= e($calculatedAt) ?></p>
+                <?php endforeach; ?>
             </div>
-        </article>
+            <table class="sr-only"><caption>Emprunts par <?= $parJour ? 'jour' : 'mois' ?></caption>
+                <?php foreach ($evolution as $point): ?><tr><th scope="row"><?= e($point['label']) ?></th><td><?= (int) $point['total'] ?></td></tr><?php endforeach; ?>
+            </table>
+        <?php endif; ?>
     </section>
 
-    <section class="dashboard-alerts" aria-label="Alertes de la bibliothèque">
-        <article class="dashboard-panel card">
-            <div class="card__body">
-                <h2>Emprunts en retard</h2>
-                <?php if ($overdueList === []): ?>
-                    <p class="dashboard-empty">Aucun emprunt en retard.</p>
-                <?php else: ?>
-                    <ul class="dashboard-alert-list">
-                        <?php foreach ($overdueList as $emprunt): ?>
-                            <li>
-                                <a href="/emprunts/<?= e($emprunt['id']) ?>">
-                                    Emprunt #<?= e($emprunt['id']) ?> — <?= e($emprunt['adherent_prenom']) ?> <?= e($emprunt['adherent_nom']) ?>
-                                </a>
-                                <span>Retour prévu le <?= e($emprunt['date_retour_prevue']) ?></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <a href="/emprunts?en_retard=1" class="btn btn-secondary">Voir tous les retards</a>
-                <?php endif; ?>
-            </div>
-        </article>
-
-        <article class="dashboard-panel card">
-            <div class="card__body">
-                <h2>Livres sans exemplaire disponible</h2>
-                <?php if ($outOfStockBooks === []): ?>
-                    <p class="dashboard-empty">Tous les livres actifs ont au moins un exemplaire disponible.</p>
-                <?php else: ?>
-                    <ul class="dashboard-alert-list">
-                        <?php foreach ($outOfStockBooks as $livre): ?>
-                            <li>
-                                <a href="/livres/<?= e($livre['id']) ?>"><?= e($livre['titre']) ?></a>
-                                <span>ISBN <?= e($livre['isbn']) ?></span>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                    <a href="/livres?disponible=0" class="btn btn-secondary">Voir tous les livres indisponibles</a>
-                <?php endif; ?>
-            </div>
-        </article>
-    </section>
-
-    <section class="dashboard-shortcuts card" aria-labelledby="dashboard-shortcuts-title">
-        <div class="card__body">
-            <h2 id="dashboard-shortcuts-title">Raccourcis</h2>
-            <a href="/emprunts/nouveau" class="btn btn-primary">Nouvel emprunt</a>
-            <a href="/livres/nouveau" class="btn btn-secondary">Ajouter un livre</a>
-        </div>
+    <section class="card">
+        <h2 class="card__title">Livres empruntés par catégorie</h2>
+        <p class="muted small"><?= e($libellePeriode) ?> · nombre d'exemplaires prêtés (hors emprunts annulés).</p>
+        <?php if (!$parCategorie): ?>
+            <p class="empty empty--small">Aucun prêt sur cette période.</p>
+        <?php else: ?>
+            <ul class="chart-h">
+                <?php foreach ($parCategorie as $cat): ?>
+                    <li>
+                        <a href="/livres?categorie=<?= (int) $cat['id'] ?>" class="chart-h__label"><?= e($cat['label']) ?></a>
+                        <span class="chart-h__track"><span class="chart-h__bar" style="--w: <?= round(100 * $cat['total'] / $maxCat) ?>%"></span></span>
+                        <span class="chart-h__value"><?= (int) $cat['total'] ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" nonce="<?= e($cspNonce) ?>"></script>
-<script nonce="<?= e($cspNonce) ?>">
-    const monthLabels = <?= $monthLabelsJson ?>;
-    const monthValues = <?= $monthValuesJson ?>;
-    const categoryLabels = <?= $categoryLabelsJson ?>;
-    const categoryValues = <?= $categoryValuesJson ?>;
-
-    if (window.Chart) {
-        new Chart(document.getElementById('loans-by-month'), {
-            type: 'bar',
-            data: {
-                labels: monthLabels,
-                datasets: [{
-                    label: 'Emprunts',
-                    data: monthValues,
-                    backgroundColor: '#235b4b',
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-            }
-        });
-
-        const categoryCanvas = document.getElementById('loans-by-category');
-        if (categoryCanvas) {
-            new Chart(categoryCanvas, {
-                type: 'bar',
-                data: {
-                    labels: categoryLabels,
-                    datasets: [{
-                        label: 'Exemplaires empruntés',
-                        data: categoryValues,
-                        backgroundColor: '#397b8a',
-                        borderRadius: 4
-                    }]
-                },
-                options: {
-                    indexAxis: 'y',
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { display: false } },
-                    scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
-                }
-            });
-        }
-    }
-</script>
+<div class="grid grid--2">
+    <section class="card card--flush">
+        <div class="card__head">
+            <h2 class="card__title">⚠ Retards les plus anciens</h2>
+            <?php if ((int) $etat['en_retard'] > 0): ?><a href="/emprunts?statut=en_retard&amp;tri=retour&amp;ordre=asc">Tout voir ›</a><?php endif; ?>
+        </div>
+        <?php if (!$retards): ?>
+            <p class="muted pad">✓ Aucun emprunt en retard. Bravo !</p>
+        <?php else: ?>
+            <ul class="alert-list">
+                <?php foreach ($retards as $r): ?>
+                    <li>
+                        <a href="/emprunts/<?= (int) $r['id'] ?>"><strong><?= e($r['prenom'] . ' ' . $r['nom']) ?></strong> · emprunt n° <?= (int) $r['id'] ?></a>
+                        <span class="badge badge--danger"><?= (int) $r['jours'] ?> j de retard</span>
+                        <?php if ($r['telephone']): ?><span class="muted small">☎ <?= e($r['telephone']) ?></span><?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+    <section class="card">
+        <h2 class="card__title">Stock</h2>
+        <?php if ((int) $stock['titres_indisponibles'] > 0): ?>
+            <p><span class="badge badge--warning">! <?= (int) $stock['titres_indisponibles'] ?> titre(s)</span> n'ont plus aucun exemplaire disponible.</p>
+            <a class="btn btn--secondary btn--small" href="/livres?disponibilite=indisponible">Voir ces livres</a>
+        <?php else: ?>
+            <p class="muted">✓ Tous les titres ont au moins un exemplaire disponible.</p>
+        <?php endif; ?>
+        <div class="progress" role="img" aria-label="<?= $tauxDispo ?> % des exemplaires sont disponibles">
+            <span style="--w: <?= $tauxDispo ?>%"></span>
+        </div>
+        <p class="muted small"><?= $tauxDispo ?> % des exemplaires sont en rayon.</p>
+    </section>
+</div>

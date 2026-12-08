@@ -1,96 +1,99 @@
 <?php
 
 /*
- * This is the file called bootstrap who's job is to make sure that all the
- * required services, plugins, connections, etc. are loaded and ready to go
- * for every request made to the application.
+ * Bootstrap : charge tout ce dont chaque requete a besoin
+ * (autoload, .env, config, session, services, gestion des erreurs, routes).
  */
+
+use app\core\Auth;
+use app\core\Env;
+use app\core\View;
+
 $ds = DIRECTORY_SEPARATOR;
-require(__DIR__ . $ds . '..' . $ds . '..' . $ds . 'vendor' . $ds . 'autoload.php');
-if(file_exists(__DIR__. $ds . 'config.php') === false) {
-	Flight::halt(500, 'Config file not found. Please create a config.php file in the app/config directory to get started.');
+$rootDir = dirname(__DIR__, 2);
+
+require $rootDir . $ds . 'vendor' . $ds . 'autoload.php';
+
+if (file_exists(__DIR__ . $ds . 'config.php') === false) {
+    Flight::halt(500, 'Fichier app/config/config.php manquant : copier app/config/config_sample.php.');
 }
 
-// It is better practice to not use static methods for everything. It makes your
-// app much more difficult to unit test easily.
-// This is important as it connects any static calls to the same $app object
 $app = Flight::app();
 
-/*
- * Load the config file
- * P.S. When you require a php file and that file returns an array, the array
- * will be returned by the require statement where you can assign it to a var.
- */
-$config = require('config.php');
+// Le chargeur de classes de Flight : app\core\Auth => app/core/Auth.php
+$app->path($rootDir);
+
+// Variables d'environnement (.env non versionne, .env.example versionne)
+require_once $rootDir . $ds . 'app' . $ds . 'core' . $ds . 'Env.php';
+Env::load($rootDir . $ds . '.env');
+
+$config = require __DIR__ . $ds . 'config.php';
+$app->set('app.config', $config);
+$app->set('app.debug', (bool) $config['app']['debug']);
+
+require __DIR__ . $ds . 'services.php';
+require $rootDir . $ds . 'app' . $ds . 'core' . $ds . 'helpers.php';
 
 /*
- * Load the services file.
- * A "service" is basically something special that you want to use in your app.
- * For instance, need a database connection? You can set up a database service.
- * Need caching? You can setup a Redis service
- * Need to send email? You can setup a mailgun/sendgrid/whatever service to send emails.
- * Need to send SMS? You can setup a Twilio service.
- * 
- * All the services and how they are configured are setup in the services file.
- * In many cases, services are all attached to something called a "services container"
- * or more simply, a "container". The container manages if you should share the same
- * service, or if you should create a new instance of the service every time you need it.
- * That's a discussion for another day. Suffice to say, that Flight has a basic concept
- * of a services container by registering classes to the Engine class.
+ * Session PHP (choix justifie dans le README : appli rendue cote serveur,
+ * pas d'API consommee par un client tiers => session plutot que JWT).
  */
-require('services.php');
-
-// Load global helpers (e(), attr(), js(), url(), asset(), etc.)
-$helpersFile = __DIR__ . $ds . '..' . $ds . 'core' . $ds . 'helpers.php';
-if (file_exists($helpersFile)) {
-    require $helpersFile;
-}
-
-// Whip out the ol' router and we'll pass that to the routes file
-$router = $app->router();
-
-// Page 404 personnalisée
-Flight::map('notFound', function() use ($app) {
-    $app->render('layout', [
-        'title' => 'Page non trouvée',
-        'contentView' => 'errors/404',
-        'contentData' => [],
-        'flashMessages' => []
+if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
+    session_name('bibli_session');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
     ]);
-});
-
-// Gestion globale des erreurs (page 500)
-Flight::map('error', function(\Throwable $e) use ($app) {
-    // Logger l'erreur
-    error_log('Erreur: ' . $e->getMessage() . ' dans ' . $e->getFile() . ':' . $e->getLine());
-
-    // Desactiver l'affichage des erreurs en production
-    ini_set('display_errors', 0);
-    ini_set('display_startup_errors', 0);
-    error_reporting(E_ALL);
-
-    // Afficher la page 500
-    $app->render('errors/500');
-});
-
-/*
- * Load all route files automatically from app/routes/ directory.
- * Each file can define its own routes without editing a common file.
- * This allows Miangola and Sandria to work independently on their own route files.
- */
-$routesDir = __DIR__ . $ds . '..' . $ds . 'routes';
-if (is_dir($routesDir)) {
-    foreach (glob($routesDir . $ds . '*.php') as $routeFile) {
-        require $routeFile;
-    }
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.gc_maxlifetime', (string) $config['session']['lifetime']);
+    session_start();
 }
 
-// At this point, your app should have all the instructions it needs and it'll
-// "start" processing everything. This is where the magic happens.
+// En-tetes de securite sur toutes les reponses
+$app->before('start', function () use ($app) {
+    $response = $app->response();
+    $response->header('X-Frame-Options', 'SAMEORIGIN');
+    $response->header('X-Content-Type-Options', 'nosniff');
+    $response->header('Referrer-Policy', 'same-origin');
+    $response->header('Permissions-Policy', 'geolocation=(), camera=(), microphone=()');
+    if (!$app->get('app.debug')) {
+        // Pas de script en ligne dans nos vues : tout est dans /assets/js/app.js
+        $response->header('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; form-action 'self'; frame-ancestors 'self'");
+    }
+});
+
+// Page 404 (route inconnue)
+$app->map('notFound', function () use ($app) {
+    $app->response()->status(404);
+    View::page('errors/404', ['title' => 'Page introuvable']);
+});
+
+// Page 500 : message generique pour l'utilisateur, details dans le log
+$app->map('error', function (\Throwable $e) use ($app) {
+    error_log(sprintf('[%s] %s in %s:%d%s%s', date('c'), $e->getMessage(), $e->getFile(), $e->getLine(), PHP_EOL, $e->getTraceAsString()));
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    $app->response()->clear();
+    $app->response()->status(500);
+    try {
+        View::page('errors/500', ['title' => 'Erreur serveur']);
+    } catch (\Throwable $ignored) {
+        echo '<h1>Erreur serveur</h1><p>Une erreur inattendue est survenue. Reessayez plus tard.</p>';
+    }
+    $app->response()->send();
+});
+
+// Expiration de session pour inactivite (verifiee a chaque requete)
+Auth::touch((int) $config['session']['lifetime']);
+
+// Chargement automatique de tous les fichiers de routes
+foreach (glob($rootDir . $ds . 'app' . $ds . 'routes' . $ds . '*.php') as $routeFile) {
+    $router = $app->router();
+    require $routeFile;
+}
+
 $app->start();
-/*
- .----..---.  .--.  .----.  .---.     .---. .-. .-.  .--.  .---.    .----. .-. .-..----. .----..-.  .-.
-{ {__ {_   _}/ {} \ | {}  }{_   _}   {_   _}| {_} | / {} \{_   _}   | {}  }| { } || {}  }| {}  }\ \/ / 
-.-._} } | | /  /\  \| .-. \  | |       | |  | { } |/  /\  \ | |     | .--' | {_} || .--' | .--'  }  {  
-`----'  `-' `-'  `-'`-' `-'  `-'       `-'  `-' `-'`-'  `-' `-'     `-'    `-----'`-'    `-'     `--'  
-*/

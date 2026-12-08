@@ -1,16 +1,14 @@
 <?php
 
 use app\controllers\AuditLogController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Journal des actions : administrateur uniquement.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$audit = new AuditLogController($app);
 
-$auditLogController = new AuditLogController($app);
-
-// Routes journal des actions (admin uniquement)
-$router->group('/journal', function() use ($router, $auditLogController) {
-    $router->get('/', [$auditLogController, 'index']);
-}, [ AuthMiddleware::class, new RoleMiddleware(['administrateur']) ]);
+$router->get('/journal', [$audit, 'index'])->addMiddleware(new RoleMiddleware('administrateur'));

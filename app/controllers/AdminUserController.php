@@ -3,176 +3,106 @@
 namespace app\controllers;
 
 use app\core\Auth;
-use app\core\Csrf;
+use app\core\Db;
 use app\core\Flash;
-use app\middlewares\RoleMiddleware;
-use flight\Engine;
+use app\core\ListQuery;
+use app\core\View;
+use app\models\AuditLog;
 
 /**
- * AdminUserController - Gestion administrative des utilisateurs
- * 
- * Permet a l'administrateur de gerer les comptes utilisateurs :
- * - Liste des utilisateurs
- * - Changement de role
- * - Desactivation de compte
+ * AdminUserController - comptes du personnel (administrateur uniquement) :
+ * liste paginee, changement de role, activation/desactivation.
+ * L'administrateur ne peut ni changer son propre role ni desactiver son propre compte.
  */
-class AdminUserController
+class AdminUserController extends BaseController
 {
-    private Engine $app;
-
-    public function __construct(Engine $app)
-    {
-        $this->app = $app;
-    }
-
-    /**
-     * Verifie que l'utilisateur est administrateur
-     */
-    private function requireAdmin(): void
-    {
-        if (!Auth::hasRole(['administrateur'])) {
-            $this->app->response()->status(403);
-            $this->app->render('errors/403');
-            exit;
-        }
-    }
-
-    /**
-     * Affiche la liste des utilisateurs (pagination)
-     */
     public function index(): void
     {
-        $this->requireAdmin();
-
-        $page = (int)($this->app->request()->query['page'] ?? 1);
-        $perPage = 10;
-        $offset = ($page - 1) * $perPage;
-
-        // Compter le total
-        $stmt = $this->app->db()->prepare('SELECT COUNT(*) as count FROM users');
-        $stmt->execute();
-        $total = $stmt->fetch()['count'];
-        $totalPages = ceil($total / $perPage);
-
-        // Recuperer les utilisateurs
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom, email, role, actif, email_verifie, created_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?'
+        $list = new ListQuery('utilisateurs', [
+            'nom' => 'u.nom COLLATE NOCASE',
+            'email' => 'u.email',
+            'role' => 'u.role',
+            'creation' => 'u.created_at',
+        ], 'nom');
+        $where = ['1 = 1'];
+        $params = [];
+        if ($list->search() !== '') {
+            $where[] = "(u.nom LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')";
+            array_push($params, $list->like(), $list->like());
+        }
+        $role = $list->choice('role', Auth::ROLES);
+        if ($role !== '') {
+            $where[] = 'u.role = ?';
+            $params[] = $role;
+        }
+        $etat = $list->choice('etat', ['actif', 'inactif']);
+        if ($etat !== '') {
+            $where[] = 'u.actif = ?';
+            $params[] = $etat === 'actif' ? 1 : 0;
+        }
+        $users = $list->fetch(
+            'SELECT u.id, u.nom, u.email, u.role, u.actif, u.email_verifie, u.created_at,
+                    (SELECT COUNT(*) FROM emprunts e WHERE e.user_id = u.id AND e.deleted_at IS NULL) AS nb_emprunts',
+            'FROM users u WHERE ' . implode(' AND ', $where),
+            $params
         );
-        $stmt->execute([$perPage, $offset]);
-        $users = $stmt->fetchAll();
-
-        $this->app->render('admin/users/index', [
+        $this->render('admin/users', [
+            'title' => 'Comptes du personnel',
+            'list' => $list,
             'users' => $users,
-            'page' => $page,
-            'totalPages' => $totalPages,
-            'total' => $total,
-            'currentUserId' => Auth::id()
+            'role' => $role,
+            'etat' => $etat,
+            'filtered' => $list->isFiltered(['role', 'etat']),
         ]);
     }
 
-    /**
-     * Affiche le formulaire de modification de role
-     */
-    public function editRole(int $id): void
+    public function updateRole($id): void
     {
-        $this->requireAdmin();
-
-        // Empêcher de modifier son propre role
-        if ($id === Auth::id()) {
-            Flash::error('Vous ne pouvez pas modifier votre propre role.');
-            $this->app->redirect('/admin/utilisateurs');
+        $user = $this->target($id);
+        if (!$user || !$this->csrfOk('/admin/utilisateurs')) {
             return;
         }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom, email, role FROM users WHERE id = ?'
-        );
-        $stmt->execute([$id]);
-        $user = $stmt->fetch();
-
-        if (!$user) {
-            Flash::error('Utilisateur introuvable.');
-            $this->app->redirect('/admin/utilisateurs');
+        $role = $_POST['role'] ?? '';
+        if (!in_array($role, Auth::ROLES, true)) {
+            Flash::error('Rôle invalide.');
+            $this->redirect($this->safeReferer('/admin/utilisateurs'));
             return;
         }
-
-        $this->app->render('admin/users/edit_role', [
-            'user' => $user,
-            'csrf_token' => Csrf::get()
-        ]);
+        if ($role !== $user['role']) {
+            Db::update('users', ['role' => $role, 'updated_at' => Db::now()], 'id = ?', [$user['id']]);
+            AuditLog::log('changement_role', 'user', (int) $user['id'], ['de' => $user['role'], 'vers' => $role]);
+            Flash::success(sprintf('%s est maintenant « %s ».', $user['nom'], Auth::roleLabel($role)));
+        }
+        $this->redirect($this->safeReferer('/admin/utilisateurs'));
     }
 
-    /**
-     * Traite la modification de role
-     */
-    public function updateRole(int $id): void
+    public function toggleActive($id): void
     {
-        $this->requireAdmin();
-        Csrf::check();
-
-        // Empêcher de modifier son propre role
-        if ($id === Auth::id()) {
-            Flash::error('Vous ne pouvez pas modifier votre propre role.');
-            $this->app->redirect('/admin/utilisateurs');
+        $user = $this->target($id);
+        if (!$user || !$this->csrfOk('/admin/utilisateurs')) {
             return;
         }
-
-        $newRole = $this->app->request()->data['role'] ?? '';
-
-        // Valider le role
-        $validRoles = ['utilisateur', 'gestionnaire', 'administrateur'];
-        if (!in_array($newRole, $validRoles)) {
-            Flash::error('Role invalide.');
-            $this->app->redirect('/admin/utilisateurs');
-            return;
-        }
-
-        // Mettre a jour le role
-        $stmt = $this->app->db()->prepare(
-            'UPDATE users SET role = ?, updated_at = ? WHERE id = ?'
-        );
-        $stmt->execute([$newRole, date('Y-m-d H:i:s'), $id]);
-
-        Flash::success('Le role de l\'utilisateur a ete modifie.');
-        $this->app->redirect('/admin/utilisateurs');
+        $actif = (int) $user['actif'] === 1 ? 0 : 1;
+        Db::update('users', ['actif' => $actif, 'updated_at' => Db::now()], 'id = ?', [$user['id']]);
+        AuditLog::log($actif ? 'activation' : 'desactivation', 'user', (int) $user['id']);
+        Flash::success(sprintf('Le compte de %s est %s.', $user['nom'], $actif ? 'réactivé' : 'désactivé : la personne ne peut plus se connecter'));
+        $this->redirect($this->safeReferer('/admin/utilisateurs'));
     }
 
-    /**
-     * Active ou desactive un compte
-     */
-    public function toggleActive(int $id): void
+    /** Compte cible d'une action, jamais le sien */
+    private function target($id): ?array
     {
-        $this->requireAdmin();
-        Csrf::check();
-
-        // Empêcher de desactiver son propre compte
-        if ($id === Auth::id()) {
-            Flash::error('Vous ne pouvez pas desactiver votre propre compte.');
-            $this->app->redirect('/admin/utilisateurs');
-            return;
-        }
-
-        $stmt = $this->app->db()->prepare(
-            'SELECT id, nom, actif FROM users WHERE id = ?'
-        );
-        $stmt->execute([$id]);
-        $user = $stmt->fetch();
-
+        $id = $this->id($id);
+        $user = $id ? Db::one('SELECT * FROM users WHERE id = ?', [$id]) : null;
         if (!$user) {
-            Flash::error('Utilisateur introuvable.');
-            $this->app->redirect('/admin/utilisateurs');
-            return;
+            View::notFound('Ce compte n\'existe pas.');
+            return null;
         }
-
-        // Inverser l'etat
-        $newStatus = $user['actif'] ? 0 : 1;
-        $stmt = $this->app->db()->prepare(
-            'UPDATE users SET actif = ?, updated_at = ? WHERE id = ?'
-        );
-        $stmt->execute([$newStatus, date('Y-m-d H:i:s'), $id]);
-
-        $message = $newStatus ? 'Le compte a ete active.' : 'Le compte a ete desactive.';
-        Flash::success($message);
-        $this->app->redirect('/admin/utilisateurs');
+        if ((int) $user['id'] === Auth::id()) {
+            Flash::error('Vous ne pouvez pas modifier votre propre rôle ni désactiver votre propre compte.');
+            $this->redirect('/admin/utilisateurs');
+            return null;
+        }
+        return $user;
     }
 }

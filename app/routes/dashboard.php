@@ -1,15 +1,14 @@
 <?php
 
 use app\controllers\DashboardController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Tableau de bord : gestionnaire et administrateur.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$dashboard = new DashboardController($app);
 
-$dashboardController = new DashboardController($app);
-
-$router->group('/tableau-de-bord', function() use ($router, $dashboardController) {
-    $router->get('/', [$dashboardController, 'index']);
-}, [AuthMiddleware::class, new RoleMiddleware(['administrateur', 'gestionnaire'])]);
+$router->get('/tableau-de-bord', [$dashboard, 'index'])->addMiddleware(new RoleMiddleware('gestionnaire'));

@@ -1,19 +1,18 @@
 <?php
 
 use app\controllers\TrashController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Corbeille : gestionnaire et plus (suppression definitive : administrateur, verifie dans le controleur).
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$trash = new TrashController($app);
 
-$trashController = new TrashController($app);
-
-// Routes corbeille (necessitent d'etre connecte)
-// Suppression definitive reservee au gestionnaire/admin
-$router->group('/corbeille', function() use ($router, $trashController) {
-    $router->get('/', [$trashController, 'index']);
-    $router->post('/restaurer', [$trashController, 'restore']);
-    $router->post('/supprimer', [$trashController, 'delete']);
-}, [ AuthMiddleware::class ]);
+$router->group('/corbeille', function ($router) use ($trash) {
+    $router->get('', [$trash, 'index']);
+    $router->post('/restaurer', [$trash, 'restore']);
+    $router->post('/supprimer', [$trash, 'destroy']);
+}, [new RoleMiddleware('gestionnaire')]);

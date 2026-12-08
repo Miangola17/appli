@@ -1,56 +1,66 @@
-<div class="page-header">
-    <div class="page-header__title">
-        <h1><?= e($category['nom']) ?></h1>
+<?php
+/**
+ * @var array $categorie
+ * @var array $stats
+ * @var array $livres
+ * @var array $historique
+ * @var string $backUrl
+ */
+$id = (int) $categorie['id'];
+?>
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Catégorie</p>
+        <h1><?= e($categorie['nom']) ?></h1>
+        <?php if ($categorie['description']): ?><p class="page-head__sub"><?= e($categorie['description']) ?></p><?php endif; ?>
     </div>
-    <div class="page-header__actions">
-        <a href="/categories" class="btn btn-secondary">Retour</a>
-        <a href="/categories/<?= e($category['id']) ?>/modifier" class="btn btn-primary">Modifier</a>
-        <form action="/categories/<?= e($category['id']) ?>/supprimer" method="POST" class="form-inline" onsubmit="return confirm('Supprimer cette catégorie ?')">
-            <input type="hidden" name="_csrf_token" value="<?= e($csrf_token) ?>">
-            <button type="submit" class="btn btn-danger">Supprimer</button>
-        </form>
-    </div>
+    <?php if (can('gestionnaire')): ?>
+        <div class="page-head__actions">
+            <a class="btn btn--primary" href="/livres/nouveau?categorie=<?= $id ?>">＋ Ajouter un livre</a>
+            <a class="btn btn--secondary" href="/categories/<?= $id ?>/modifier">Modifier</a>
+            <form method="post" action="/categories/<?= $id ?>/supprimer" data-confirm="Mettre la catégorie « <?= e($categorie['nom']) ?> » à la corbeille ?">
+                <?= csrf_field() ?>
+                <button type="submit" class="btn btn--danger-ghost"<?= (int) $stats['nb_livres'] > 0 ? ' disabled title="Impossible : la catégorie contient des livres"' : '' ?>>Supprimer</button>
+            </form>
+        </div>
+    <?php endif; ?>
 </div>
 
-<div class="page-content">
-    <div class="card">
-        <div class="card__body">
-            <h2>Informations</h2>
-            <p><?= nl2br(e($category['description'] ?? 'Aucune description.')) ?></p>
-        </div>
+<section class="card">
+    <div class="mini-stats">
+        <div><strong><?= (int) $stats['nb_livres'] ?></strong><span>titre(s)</span></div>
+        <div><strong><?= (int) $stats['nb_exemplaires'] ?></strong><span>exemplaire(s)</span></div>
+        <div><strong><?= (int) $stats['nb_disponibles'] ?></strong><span>disponible(s)</span></div>
     </div>
+    <?php if ((int) $stats['nb_livres'] > 0 && can('gestionnaire')): ?>
+        <p class="muted small">Une catégorie qui contient des livres ne peut pas être supprimée.</p>
+    <?php endif; ?>
+</section>
 
-    <div class="card">
-        <div class="card__body">
-            <h2>Livres de la catégorie</h2>
-            <div class="table-wrapper">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Titre</th>
-                            <th>Auteur</th>
-                            <th>ISBN</th>
-                            <th>Exemplaires disponibles</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($livres)): ?>
-                            <tr><td colspan="5" class="table-empty">Aucun livre actif dans cette catégorie.</td></tr>
-                        <?php else: ?>
-                            <?php foreach ($livres as $livre): ?>
-                                <tr>
-                                    <td><?= e($livre['titre']) ?></td>
-                                    <td><?= e($livre['auteur']) ?></td>
-                                    <td><?= e($livre['isbn']) ?></td>
-                                    <td><?= e($livre['nb_disponibles']) ?> / <?= e($livre['nb_exemplaires']) ?></td>
-                                    <td><a href="/livres/<?= e($livre['id']) ?>" class="btn btn-sm btn-secondary">Voir</a></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
+<section class="card card--flush">
+    <div class="card__head">
+        <h2 class="card__title">Livres de la catégorie</h2>
+        <?php if ((int) $stats['nb_livres'] > count($livres)): ?><a href="/livres?categorie=<?= $id ?>">Voir les <?= (int) $stats['nb_livres'] ?> livres ›</a><?php endif; ?>
     </div>
-</div>
+    <?php if (!$livres): ?>
+        <p class="muted pad">Aucun livre dans cette catégorie.</p>
+    <?php else: ?>
+        <div class="table-wrap"><table class="table">
+            <thead><tr><th scope="col">Titre</th><th scope="col">Auteur</th><th scope="col">Année</th><th scope="col" class="num">Disponibles</th></tr></thead>
+            <tbody>
+            <?php foreach ($livres as $l): ?>
+                <tr>
+                    <td><a class="row-link" href="/livres/<?= (int) $l['id'] ?>"><?= e($l['titre']) ?></a></td>
+                    <td><?= e($l['auteur']) ?></td>
+                    <td><?= e($l['annee'] ?? '—') ?></td>
+                    <td class="num"><?= (int) $l['nb_disponibles'] ?> / <?= (int) $l['nb_exemplaires'] ?></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table></div>
+    <?php endif; ?>
+</section>
+
+<?php if (can('gestionnaire')) Flight::view()->render('partials/history', ['historique' => $historique]); ?>
+
+<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>

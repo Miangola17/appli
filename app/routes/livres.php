@@ -1,21 +1,25 @@
 <?php
 
 use app\controllers\LivreController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Livres : lecture bibliothecaire et plus ; ecriture gestionnaire et plus.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$livres = new LivreController($app);
 
-$livreController = new LivreController($app);
+$router->group('/livres', function ($router) use ($livres) {
+    $router->get('', [$livres, 'index']);
+    $router->get('/@id:[0-9]+', [$livres, 'show']);
+}, [new RoleMiddleware('utilisateur')]);
 
-$router->group('/livres', function() use ($router, $livreController) {
-    $router->get('/', [$livreController, 'index']);
-    $router->get('/nouveau', [$livreController, 'create']);
-    $router->post('/', [$livreController, 'store']);
-    $router->get('/@id:[0-9]+', [$livreController, 'show']);
-    $router->get('/@id:[0-9]+/modifier', [$livreController, 'edit']);
-    $router->post('/@id:[0-9]+', [$livreController, 'update']);
-    $router->post('/@id:[0-9]+/supprimer', [$livreController, 'delete']);
-}, [AuthMiddleware::class, new RoleMiddleware(['administrateur', 'gestionnaire'])]);
+$router->group('/livres', function ($router) use ($livres) {
+    $router->get('/nouveau', [$livres, 'create']);
+    $router->post('', [$livres, 'store']);
+    $router->get('/@id:[0-9]+/modifier', [$livres, 'edit']);
+    $router->post('/@id:[0-9]+', [$livres, 'update']);
+    $router->post('/@id:[0-9]+/supprimer', [$livres, 'delete']);
+}, [new RoleMiddleware('gestionnaire')]);

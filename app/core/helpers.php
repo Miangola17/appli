@@ -1,156 +1,137 @@
 <?php
 
 /**
- * Helpers globaux de l'application
- * Ce fichier est inclus dans bootstrap.php
+ * Fonctions utilitaires disponibles dans toutes les vues.
  */
 
-if (!function_exists('e')) {
-    /**
-     * Helper d'échappement HTML
-     * Échappe les caractères spéciaux pour éviter les injections XSS
-     *
-     * @param mixed $value La valeur à échapper
-     * @return string La valeur échappée
-     */
-    function e($value): string
-    {
-        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
+use app\core\Auth;
+use app\core\Csrf;
+use app\core\Form;
+
+/** Echappement HTML : tout affichage de donnee passe par e() */
+function e($value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-if (!function_exists('attr')) {
-    /**
-     * Helper d'échappement pour les attributs HTML
-     * Similaire à e() mais optimisé pour les attributs
-     *
-     * @param mixed $value La valeur à échapper
-     * @return string La valeur échappée
-     */
-    function attr($value): string
-    {
-        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    }
+/** Champ cache contenant le jeton CSRF */
+function csrf_field(): string
+{
+    return Csrf::field();
 }
 
-if (!function_exists('js')) {
-    /**
-     * Helper d'échappement pour JavaScript
-     * Échappe les caractères pour une utilisation sécurisée dans du code JavaScript
-     *
-     * @param mixed $value La valeur à échapper
-     * @return string La valeur échappée
-     */
-    function js($value): string
-    {
-        $value = (string) $value;
-        $value = str_replace('\\', '\\\\', $value);
-        $value = str_replace('"', '\\"', $value);
-        $value = str_replace("'", "\\'", $value);
-        $value = str_replace("\n", '\\n', $value);
-        $value = str_replace("\r", '\\r', $value);
-        $value = str_replace("\t", '\\t', $value);
-        return $value;
-    }
+/** Valeur saisie precedemment (apres une erreur), sinon valeur par defaut */
+function old(string $key, $default = '')
+{
+    return Form::old($key, $default);
 }
 
-if (!function_exists('url')) {
-    /**
-     * Helper pour générer une URL absolue
-     *
-     * @param string $path Le chemin relatif
-     * @return string L'URL absolue
-     */
-    function url(string $path = ''): string
-    {
-        $baseUrl = $_SERVER['REQUEST_SCHEME'] ?? 'http';
-        $baseUrl .= '://';
-        $baseUrl .= $_SERVER['HTTP_HOST'] ?? 'localhost';
-        return rtrim($baseUrl, '/') . '/' . ltrim($path, '/');
-    }
+/** Message d'erreur d'un champ, ou null */
+function field_error(string $key): ?string
+{
+    return Form::error($key);
 }
 
-if (!function_exists('asset')) {
-    /**
-     * Helper pour générer l'URL d'un asset
-     *
-     * @param string $path Le chemin de l'asset
-     * @return string L'URL de l'asset
-     */
-    function asset(string $path): string
-    {
-        return url('/assets/' . ltrim($path, '/'));
-    }
-}
-
-if (!function_exists('flash')) {
-    /**
-     * Helper pour ajouter un message flash
-     * Note: nécessite que la classe Flash soit implémentée par Miangola
-     *
-     * @param string $type Le type du message (success, error, warning, info)
-     * @param string $message Le message
-     * @return void
-     */
-    function flash(string $type, string $message): void
-    {
-        if (class_exists('Flash')) {
-            Flash::add($type, $message);
-        } else {
-            // Fallback: stocker en session
-            if (session_status() === PHP_SESSION_NONE) {
-                session_start();
-            }
-            if (!isset($_SESSION['flash'])) {
-                $_SESSION['flash'] = [];
-            }
-            $_SESSION['flash'][] = ['type' => $type, 'message' => $message];
-        }
-    }
-}
-
-if (!function_exists('old')) {
-    /**
-     * Helper pour récupérer l'ancienne valeur d'un champ (après erreur de formulaire)
-     *
-     * @param string $key La clé du champ
-     * @param mixed $default La valeur par défaut
-     * @return mixed L'ancienne valeur ou la valeur par défaut
-     */
-    function old(string $key, $default = '')
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-        return $_SESSION['old'][$key] ?? $default;
-    }
-}
-
-if (!function_exists('csrf_field')) {
-    /**
-     * Helper pour générer un champ CSRF caché
-     * Note: nécessite que la classe Csrf soit implémentée par Miangola
-     *
-     * @return string Le champ HTML
-     */
-    function csrf_field(): string
-    {
-        if (class_exists('Csrf')) {
-            return '<input type="hidden" name="csrf_token" value="' . e(Csrf::token()) . '">';
-        }
+/** Attributs a ajouter a un champ en erreur (classe + lien vers le message) */
+function field_attrs(string $key): string
+{
+    if (Form::error($key) === null) {
         return '';
     }
+    return ' aria-invalid="true" aria-describedby="err-' . e($key) . '"';
 }
 
-if (!function_exists('method_field')) {
-    /**
-     * Helper pour générer un champ HTTP method caché (pour PUT/DELETE)
-     *
-     * @param string $method La méthode HTTP
-     * @return string Le champ HTML
-     */
-    function method_field(string $method): string
-    {
-        return '<input type="hidden" name="_method" value="' . e(strtoupper($method)) . '">';
+/** Message d'erreur affiche sous le champ */
+function field_message(string $key): string
+{
+    $error = Form::error($key);
+    if ($error === null) {
+        return '';
     }
+    return '<p class="field-error" id="err-' . e($key) . '"><span aria-hidden="true">⚠</span> ' . e($error) . '</p>';
+}
+
+/** Date AAAA-MM-JJ (ou date-heure) affichee en JJ/MM/AAAA */
+function date_fr(?string $date, bool $withTime = false): string
+{
+    if (!$date) {
+        return '—';
+    }
+    $ts = strtotime($date);
+    if ($ts === false) {
+        return e($date);
+    }
+    return date($withTime ? 'd/m/Y à H:i' : 'd/m/Y', $ts);
+}
+
+function nombre(int|float|null $n): string
+{
+    return number_format((float) $n, 0, ',', ' ');
+}
+
+/** Le role courant est-il au moins $role ? */
+function can(string $role): bool
+{
+    return Auth::atLeast($role);
+}
+
+function role_label(?string $role): string
+{
+    return Auth::roleLabel($role);
+}
+
+/** Badge de statut d'emprunt : texte + couleur (jamais la couleur seule) */
+function badge_emprunt(array $emprunt): string
+{
+    if (($emprunt['statut'] ?? '') === 'en_cours' && !empty($emprunt['en_retard'])) {
+        return '<span class="badge badge--danger">⚠ En retard</span>';
+    }
+    return match ($emprunt['statut'] ?? '') {
+        'en_cours' => '<span class="badge badge--info">En cours</span>',
+        'rendu' => '<span class="badge badge--success">✓ Rendu</span>',
+        'annule' => '<span class="badge badge--muted">✕ Annulé</span>',
+        default => '<span class="badge">' . e($emprunt['statut'] ?? '') . '</span>',
+    };
+}
+
+/** Lien d'en-tete de colonne triable */
+function sort_link(\app\core\ListQuery $list, string $key, string $label): string
+{
+    $active = $list->sort() === $key;
+    $arrow = $active ? ($list->direction() === 'asc' ? ' ▲' : ' ▼') : '';
+    $aria = $active ? ' aria-sort="' . ($list->direction() === 'asc' ? 'ascending' : 'descending') . '"' : '';
+    return '<a class="sort-link' . ($active ? ' is-active' : '') . '" href="' . e($list->sortUrl($key)) . '"' . $aria . '>'
+        . e($label) . '<span aria-hidden="true">' . $arrow . '</span></a>';
+}
+
+/** Libelle lisible d'une action du journal */
+function action_label(string $action): string
+{
+    return [
+        'creation' => 'Création',
+        'modification' => 'Modification',
+        'suppression' => 'Mise à la corbeille',
+        'restauration' => 'Restauration',
+        'suppression_definitive' => 'Suppression définitive',
+        'retour' => 'Retour',
+        'annulation' => 'Annulation',
+        'connexion' => 'Connexion',
+        'deconnexion' => 'Déconnexion',
+        'inscription' => 'Inscription',
+        'changement_role' => 'Changement de rôle',
+        'activation' => 'Activation',
+        'desactivation' => 'Désactivation',
+        'mot_de_passe' => 'Mot de passe',
+    ][$action] ?? ucfirst(str_replace('_', ' ', $action));
+}
+
+function entity_label(string $entity): string
+{
+    return [
+        'adherent' => 'Adhérent',
+        'livre' => 'Livre',
+        'categorie' => 'Catégorie',
+        'emprunt' => 'Emprunt',
+        'user' => 'Compte',
+    ][$entity] ?? ucfirst($entity);
 }
