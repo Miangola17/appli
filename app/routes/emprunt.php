@@ -19,4 +19,4 @@ $router->group('/emprunts', function() use ($router, $empruntController) {
     $router->post('/', [$empruntController, 'store']);
     $router->post('/@id/retour', [$empruntController, 'return']);
     $router->post('/@id/annuler', [$empruntController, 'cancel']);
-}, [ AuthMiddleware::class, RoleMiddleware::class . ':administrateur,gestionnaire,utilisateur' ]);
+}, [ AuthMiddleware::class, new RoleMiddleware(['administrateur', 'gestionnaire', 'utilisateur']) ]);

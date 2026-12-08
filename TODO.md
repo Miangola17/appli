@@ -215,9 +215,9 @@ Pieges a eviter :
 
 Pieges a eviter :
 - [ ok] [S] Menu different selon le role (lit `menu.php` + `Auth::user()`)
-- [ ] [S] Retour arriere toujours possible (bouton "Retour", fil d'Ariane, bouton precedent du navigateur)
-- [ ] [S] Aucun lien mort : tester tout le menu avec chaque role
-- [ ] [S] Etat garde au rafraichissement : page, tri, recherche, filtres dans l'URL
+- [ok ] [S] Retour arriere toujours possible (bouton "Retour", fil d'Ariane, bouton precedent du navigateur)
+- [ ok] [S] Aucun lien mort : tester tout le menu avec chaque role
+- [ok ] [S] Etat garde au rafraichissement : page, tri, recherche, filtres dans l'URL
 - [ ok] [S] Ecrans courants a 2 ou 3 clics maximum ; element actif du menu mis en evidence
 
 ### 4.2 Adherents (N1) - besoins 4, 5, 6, 7

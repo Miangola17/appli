@@ -18,4 +18,4 @@ $router->group('/admin', function() use ($router, $adminUserController) {
         $router->post('/@id/role', [$adminUserController, 'updateRole']);
         $router->post('/@id/toggle-active', [$adminUserController, 'toggleActive']);
     });
-}, [ AuthMiddleware::class, RoleMiddleware::class . ':administrateur' ]);
+}, [ AuthMiddleware::class, new RoleMiddleware(['administrateur']) ]);
