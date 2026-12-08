@@ -4,29 +4,23 @@ namespace app\middlewares;
 
 use app\core\Auth;
 use app\core\Flash;
-use flight\Engine;
 
 /**
- * AuthMiddleware - Verifie que l'utilisateur est connecte
- * 
- * Redirige vers la page de connexion si l'utilisateur n'est pas authentifie
+ * AuthMiddleware - la route exige d'etre connecte.
  */
 class AuthMiddleware
 {
-    /**
-     * Execute le middleware
-     * 
-     * @param array $params Les parametres de route
-     * @return void
-     */
     public function before(array $params): void
     {
-        $app = \Flight::app();
-
-        if (!Auth::check()) {
-            Flash::error('Vous devez etre connecte pour acceder a cette page.');
-            $app->redirect('/connexion');
-            exit;
+        if (Auth::check()) {
+            return;
         }
+        // On memorise la page demandee pour y revenir apres la connexion
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
+            $_SESSION['_intended'] = $_SERVER['REQUEST_URI'] ?? '/';
+        }
+        Flash::info('Connectez-vous pour accéder à cette page.');
+        \Flight::redirect('/connexion', 303);
+        exit;
     }
 }

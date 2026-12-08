@@ -1,16 +1,19 @@
 <?php
 
 use app\controllers\ProfileController;
-use app\middlewares\AuthMiddleware;
-use flight\net\Router;
+use app\middlewares\RoleMiddleware;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Profil et parametres : tout utilisateur connecte.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$profile = new ProfileController($app);
 
-$profileController = new ProfileController($app);
-
-// Routes profil (necessitent d'etre connecte)
-$router->group('/profil', function() use ($router, $profileController) {
-    $router->get('/', [$profileController, 'index']);
-    $router->post('/', [$profileController, 'update']);
-}, [ AuthMiddleware::class ]);
+$router->group('/profil', function ($router) use ($profile) {
+    $router->get('', [$profile, 'index']);
+    $router->post('/informations', [$profile, 'updateInfo']);
+    $router->post('/mot-de-passe', [$profile, 'updatePassword']);
+    $router->post('/preferences', [$profile, 'updatePreferences']);
+}, [new RoleMiddleware('utilisateur')]);

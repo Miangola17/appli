@@ -1,22 +1,23 @@
 <?php
 
 use app\controllers\EmpruntController;
-use app\middlewares\AuthMiddleware;
 use app\middlewares\RoleMiddleware;
-use flight\net\Router;
 
-/** @var Router $router */
-/** @var \flight\Engine $app */
+/**
+ * Emprunts : bibliothecaire et plus. La propriete (un bibliothecaire ne gere que
+ * ses emprunts) et la suppression (gestionnaire) sont verifiees dans le controleur.
+ *
+ * @var \flight\net\Router $router
+ * @var \flight\Engine $app
+ */
+$emprunts = new EmpruntController($app);
 
-$empruntController = new EmpruntController($app);
-
-// Routes emprunts (necessitent d'etre connecte)
-// Les roles autorises : administrateur, gestionnaire, bibliothecaire (utilisateur)
-$router->group('/emprunts', function() use ($router, $empruntController) {
-    $router->get('/', [$empruntController, 'index']);
-    $router->get('/nouveau', [$empruntController, 'create']);
-    $router->get('/@id', [$empruntController, 'show']);
-    $router->post('/', [$empruntController, 'store']);
-    $router->post('/@id/retour', [$empruntController, 'return']);
-    $router->post('/@id/annuler', [$empruntController, 'cancel']);
-}, [ AuthMiddleware::class, RoleMiddleware::class . ':administrateur,gestionnaire,utilisateur' ]);
+$router->group('/emprunts', function ($router) use ($emprunts) {
+    $router->get('', [$emprunts, 'index']);
+    $router->get('/nouveau', [$emprunts, 'create']);
+    $router->post('', [$emprunts, 'store']);
+    $router->get('/@id:[0-9]+', [$emprunts, 'show']);
+    $router->post('/@id:[0-9]+/retour', [$emprunts, 'returnBooks']);
+    $router->post('/@id:[0-9]+/annuler', [$emprunts, 'cancel']);
+    $router->post('/@id:[0-9]+/supprimer', [$emprunts, 'delete']);
+}, [new RoleMiddleware('utilisateur')]);

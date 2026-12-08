@@ -3,57 +3,34 @@
 namespace app\middlewares;
 
 use app\core\Auth;
-use app\core\Flash;
-use flight\Engine;
+use app\core\View;
 
 /**
- * RoleMiddleware - Verifie que l'utilisateur a le role requis
+ * RoleMiddleware - la route exige un role minimum
+ * (utilisateur < gestionnaire < administrateur).
  *
- * Redirige vers une page 403 si l'utilisateur n'a pas les droits necessaires
+ * Le role est relu en base par Auth::user() : il ne vient jamais du formulaire,
+ * d'un cookie ou de l'URL.
  */
 class RoleMiddleware
 {
-    protected array $allowedRoles;
+    private string $minRole;
 
-    /**
-     * Cree une nouvelle instance du middleware de role
-     *
-     * @param string|array $roles Le ou les roles autorises
-     */
-    public function __construct($roles)
+    public function __construct(string $minRole)
     {
-        $this->allowedRoles = is_array($roles) ? $roles : explode(',', $roles);
-        $this->allowedRoles = array_map('trim', $this->allowedRoles);
+        $this->minRole = $minRole;
     }
 
-    /**
-     * Execute le middleware
-     *
-     * @param array $params Les parametres de route
-     * @return void
-     */
     public function before(array $params): void
     {
-        $app = \Flight::app();
-
-        // D'abord verifier si connecte
-        if (!Auth::check()) {
-            Flash::error('Vous devez etre connecte pour acceder a cette page.');
-            $app->redirect('/connexion');
-            exit;
+        (new AuthMiddleware())->before($params);
+        if (Auth::atLeast($this->minRole)) {
+            return;
         }
-
-        // Ensuite verifier le role
-        $user = Auth::user();
-
-        if (!in_array($user['role'], $this->allowedRoles, true)) {
-            $app->response()->status(403);
-            $app->render('errors/403', [
-                'message' => 'Acces refuse. Vous n\'avez pas les droits necessaires pour acceder a cette page.',
-                'user_role' => $user['role'],
-                'required_roles' => $this->allowedRoles
-            ]);
-            exit;
-        }
+        $html = View::html('errors/403', [
+            'title' => 'Accès refusé',
+            'message' => 'Cette page est réservée au rôle « ' . Auth::roleLabel($this->minRole) . ' » ou supérieur. Votre rôle : « ' . Auth::roleLabel(Auth::role()) . ' ».',
+        ]);
+        \Flight::halt(403, $html);
     }
 }

@@ -3,482 +3,287 @@
 namespace app\controllers;
 
 use app\core\Auth;
-use app\core\Csrf;
+use app\core\Db;
 use app\core\Flash;
+use app\core\Form;
 use app\core\Validator;
+use app\models\AuditLog;
+use app\models\Emprunt;
 use app\services\MailService;
-use flight\Engine;
 
 /**
- * AuthController - Gestion de l'authentification
- * 
- * Gere l'inscription, la connexion, la deconnexion et les fonctionnalites
- * liees a la securite des comptes utilisateurs.
+ * AuthController - inscription, connexion, deconnexion, mot de passe oublie,
+ * verification de l'adresse e-mail.
  */
-class AuthController
+class AuthController extends BaseController
 {
-    private Engine $app;
-    private int $maxLoginAttempts = 5;
-    private int $loginAttemptCooldown = 900; // 15 minutes en secondes
-    private int $sessionLifetime = 3600; // 1 heure en secondes
-    private MailService $mailService;
+    private const GENERIC_LOGIN_ERROR = 'E-mail ou mot de passe incorrect.';
+    private const GENERIC_RESET_MESSAGE = 'Si un compte existe avec cette adresse, un e-mail contenant un lien de réinitialisation vient d\'être envoyé.';
 
-    public function __construct(Engine $app)
+    private function security(string $key): int
     {
-        $this->app = $app;
-        $this->mailService = new MailService();
+        return (int) $this->app->get('app.config')['security'][$key];
     }
 
-    /**
-     * Affiche le formulaire d'inscription
-     */
+    /* ---------- Inscription ---------- */
+
     public function register(): void
     {
-        $this->app->render('auth/register', [
-            'csrf_token' => Csrf::get()
-        ]);
+        if (Auth::check()) {
+            $this->redirect(Auth::homeUrl());
+            return;
+        }
+        $this->render('auth/register', ['title' => 'Créer un compte']);
     }
 
-    /**
-     * Traite le formulaire d'inscription
-     */
     public function handleRegister(): void
     {
-        Csrf::check();
+        if (!$this->csrfOk('/inscription')) {
+            return;
+        }
+        $data = $this->input();
+        $v = new Validator($data);
+        $v->required('nom', 'Nom')->maxLength('nom', 100, 'Nom')
+          ->required('email', 'E-mail')->email('email', 'E-mail')->maxLength('email', 190, 'E-mail')
+          ->required('password', 'Mot de passe')->minLength('password', 8, 'Mot de passe')->maxLength('password', 72, 'Mot de passe')
+          ->required('password_confirm', 'Confirmation')->match('password_confirm', 'password', 'Confirmation');
 
-        $nom = $this->app->request()->data['nom'] ?? '';
-        $email = $this->app->request()->data['email'] ?? '';
-        $password = $this->app->request()->data['password'] ?? '';
-        $passwordConfirm = $this->app->request()->data['password_confirm'] ?? '';
+        $email = mb_strtolower($data['email'] ?? '');
+        if (!$v->error('email') && Db::value('SELECT 1 FROM users WHERE lower(email) = ?', [$email])) {
+            $v->addError('email', 'Cette adresse est déjà utilisée par un compte.');
+        }
+        if ($v->fails()) {
+            // Le role n'est jamais lu depuis le formulaire : un champ "role" envoye est ignore
+            Form::fail(['nom' => $data['nom'] ?? '', 'email' => $data['email'] ?? ''], $v->errors());
+            $this->redirect('/inscription');
+            return;
+        }
 
-        // Validation
-        $data = [
-            'nom' => $nom,
+        $now = Db::now();
+        $userId = Db::insert('users', [
+            'nom' => $data['nom'],
             'email' => $email,
-            'password' => $password
-        ];
-        $validator = new Validator($data);
-        $validator->required('nom');
-        $validator->required('email');
-        $validator->email('email');
-        $validator->required('password');
-        $validator->minLength('password', 8);
-        $validator->match('password', $passwordConfirm);
-
-        if ($validator->fails()) {
-            Flash::error('Veuillez corriger les erreurs du formulaire.');
-            $this->app->render('auth/register', [
-                'csrf_token' => Csrf::get(),
-                'errors' => $validator->errors(),
-                'old' => ['nom' => $nom, 'email' => $email]
-            ]);
-            return;
-        }
-
-        // Verifier si l'email existe deja
-        $stmt = $this->app->db()->prepare('SELECT id FROM users WHERE email = ?');
-        $stmt->execute([$email]);
-        $existingUser = $stmt->fetch();
-
-        if ($existingUser) {
-            Flash::error('Cet email est deja utilise.');
-            $this->app->render('auth/register', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['nom' => $nom, 'email' => $email]
-            ]);
-            return;
-        }
-
-        // Hasher le mot de passe
-        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-
-        // Inserer l'utilisateur (role par defaut: utilisateur)
-        $stmt = $this->app->db()->prepare(
-            'INSERT INTO users (nom, email, password_hash, role, actif, email_verifie, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        );
-        $stmt->execute([
-            $nom,
-            $email,
-            $passwordHash,
-            'utilisateur',
-            1,
-            0,
-            date('Y-m-d H:i:s'),
-            date('Y-m-d H:i:s')
+            'password_hash' => password_hash($data['password'], PASSWORD_DEFAULT),
+            'role' => 'utilisateur',
+            'actif' => 1,
+            'email_verifie' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
         ]);
+        AuditLog::log('inscription', 'user', $userId, ['email' => $email], $userId);
 
-        $userId = $this->app->db()->lastInsertId();
+        $token = $this->createToken($userId, 'verification', $this->security('verify_token_lifetime'));
+        (new MailService())->sendEmailVerification($email, $token);
 
-        // Generer un token de verification
-        $token = bin2hex(random_bytes(32));
-        $tokenHash = hash('sha256', $token);
-        $expiresAt = date('Y-m-d H:i:s', strtotime('+24 hours'));
-
-        $stmt = $this->app->db()->prepare(
-            'INSERT INTO password_resets (user_id, token_hash, expiration) VALUES (?, ?, ?)'
-        );
-        $stmt->execute([$userId, $tokenHash, $expiresAt]);
-
-        // Envoyer l'email de verification
-        $this->mailService->sendEmailVerification($email, $token);
-
-        Flash::success('Votre compte a ete cree. Un email de verification a ete envoye a votre adresse.');
-        $this->app->redirect('/connexion');
+        Flash::success('Votre compte a été créé. Vous pouvez vous connecter. Un lien de vérification de votre adresse vous a été envoyé par e-mail.');
+        $this->redirect('/connexion');
     }
 
-    /**
-     * Affiche le formulaire de connexion
-     */
+    /* ---------- Connexion ---------- */
+
     public function login(): void
     {
-        $this->app->render('auth/login', [
-            'csrf_token' => Csrf::get()
-        ]);
+        if (Auth::check()) {
+            $this->redirect(Auth::homeUrl());
+            return;
+        }
+        $this->render('auth/login', ['title' => 'Connexion']);
     }
 
-    /**
-     * Traite le formulaire de connexion
-     */
     public function handleLogin(): void
     {
-        Csrf::check();
+        if (!$this->csrfOk('/connexion')) {
+            return;
+        }
+        $data = $this->input();
+        $email = mb_strtolower($data['email'] ?? '');
+        $password = (string) ($data['password'] ?? '');
+        $ip = $_SERVER['REMOTE_ADDR'] ?? '';
 
-        $email = $this->app->request()->data['email'] ?? '';
-        $password = $this->app->request()->data['password'] ?? '';
-
-        // Validation basique
-        $data = [
-            'email' => $email,
-            'password' => $password
-        ];
-        $validator = new Validator($data);
-        $validator->required('email');
-        $validator->required('password');
-
-        if ($validator->fails()) {
-            Flash::error('Veuillez remplir tous les champs.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'errors' => $validator->errors(),
-                'old' => ['email' => $email]
-            ]);
+        if ($email === '' || $password === '') {
+            Form::fail(['email' => $email], array_filter([
+                'email' => $email === '' ? 'Saisissez votre adresse e-mail.' : null,
+                'password' => $password === '' ? 'Saisissez votre mot de passe.' : null,
+            ]));
+            $this->redirect('/connexion');
             return;
         }
 
-        // Verifier les tentatives de connexion
-        $ip = $this->app->request()->ip;
-        $stmt = $this->app->db()->prepare(
-            'SELECT COUNT(*) as count FROM login_attempts 
-             WHERE email = ? AND ip = ? AND date > datetime("now", "-' . $this->loginAttemptCooldown . ' seconds")'
-        );
-        $stmt->execute([$email, $ip]);
-        $recentAttempts = $stmt->fetch();
-
-        if ($recentAttempts['count'] >= $this->maxLoginAttempts) {
-            Flash::error('Trop de tentatives de connexion. Veuillez reessayer dans 15 minutes.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
-            ]);
+        // Limite de tentatives : blocage temporaire apres X echecs (par e-mail ou par IP)
+        $window = $this->security('login_window');
+        $since = date('Y-m-d H:i:s', time() - $window);
+        $attempts = (int) Db::value('SELECT COUNT(*) FROM login_attempts WHERE (email = ? OR ip = ?) AND date > ?', [$email, $ip, $since]);
+        if ($attempts >= $this->security('login_max_attempts')) {
+            Form::fail(['email' => $email], [], sprintf('Trop de tentatives échouées. Réessayez dans %d minutes.', (int) ceil($window / 60)));
+            $this->redirect('/connexion');
             return;
         }
 
-        // Chercher l'utilisateur
-        $stmt = $this->app->db()->prepare('SELECT * FROM users WHERE email = ?');
-        $stmt->execute([$email]);
-        $user = $stmt->fetch();
-
-        // Verifier le mot de passe
-        if (!$user || !password_verify($password, $user['password_hash'])) {
-            // Enregistrer la tentative echouee
-            $stmt = $this->app->db()->prepare(
-                'INSERT INTO login_attempts (email, ip, date) VALUES (?, ?, ?)'
-            );
-            $stmt->execute([$email, $ip, date('Y-m-d H:i:s')]);
-
-            Flash::error('Email ou mot de passe incorrect.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
-            ]);
+        $user = Db::one('SELECT * FROM users WHERE lower(email) = ?', [$email]);
+        // Message identique que l'e-mail existe ou non, et que le compte soit actif ou non
+        if (!$user || !password_verify($password, $user['password_hash']) || (int) $user['actif'] !== 1) {
+            Db::insert('login_attempts', ['email' => $email, 'ip' => $ip, 'date' => Db::now()]);
+            Form::fail(['email' => $email], [], self::GENERIC_LOGIN_ERROR);
+            $this->redirect('/connexion');
             return;
         }
 
-        // Verifier si le compte est actif
-        if (!$user['actif']) {
-            Flash::error('Votre compte a ete desactive.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
-            ]);
+        Db::exec('DELETE FROM login_attempts WHERE email = ?', [$email]);
+        if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+            Db::update('users', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [$user['id']]);
+        }
+        Auth::login($user);
+        AuditLog::log('connexion', 'user', (int) $user['id']);
+
+        Flash::success('Bonjour ' . $user['nom'] . ', vous êtes connecté(e).');
+        $this->notifyOverdue();
+
+        $intended = $_SESSION['_intended'] ?? null;
+        unset($_SESSION['_intended']);
+        $this->redirect($intended && str_starts_with($intended, '/') && !str_starts_with($intended, '//') ? $intended : Auth::homeUrl());
+    }
+
+    /** Alerte des retards a la connexion (preference du profil) */
+    private function notifyOverdue(): void
+    {
+        if (!Auth::preference('alerte_retards', 1)) {
             return;
         }
-
-        // Nettoyer les anciennes tentatives
-        $stmt = $this->app->db()->prepare('DELETE FROM login_attempts WHERE email = ?');
-        $stmt->execute([$email]);
-
-        // Connecter l'utilisateur
-        session_regenerate_id(true);
-        $_SESSION['user'] = $user;
-        $_SESSION['user_id'] = $user['id'];
-        $_SESSION['user_email'] = $user['email'];
-        $_SESSION['user_nom'] = $user['nom'];
-        $_SESSION['user_role'] = $user['role'];
-        $_SESSION['last_activity'] = time();
-
-        Flash::success('Bienvenue, ' . htmlspecialchars($user['nom']) . ' !');
-
-        // Redirection selon le role
-        if ($user['role'] === 'administrateur') {
-            $this->app->redirect('/admin/utilisateurs');
-        } else {
-            $this->app->redirect('/emprunts');
+        [$ownSql, $ownParams] = Emprunt::ownershipSql('e');
+        $count = (int) Db::value('SELECT COUNT(*) FROM emprunts e WHERE e.deleted_at IS NULL AND ' . Emprunt::overdueSql('e') . $ownSql, $ownParams);
+        if ($count > 0) {
+            Flash::warning(sprintf('%d emprunt%s en retard %s.', $count, $count > 1 ? 's' : '', $count > 1 ? 'sont à relancer' : 'est à relancer'));
         }
     }
 
-    /**
-     * Deconnecte l'utilisateur
-     */
     public function logout(): void
     {
-        // Detruire la session
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
+        if (!$this->csrfOk('/')) {
+            return;
         }
-
-        $_SESSION = [];
-
-        // Supprimer le cookie de session
-        if (ini_get('session.use_cookies')) {
-            $params = session_get_cookie_params();
-            setcookie(
-                session_name(),
-                '',
-                time() - 42000,
-                $params['path'],
-                $params['domain'],
-                $params['secure'],
-                $params['httponly']
-            );
+        if (Auth::check()) {
+            AuditLog::log('deconnexion', 'user', Auth::id());
         }
-
-        session_destroy();
-
-        // Rediriger sans message flash pour eviter les problemes de session
-        $this->app->redirect('/connexion?logout=1');
+        Auth::logout();
+        session_start();
+        Flash::success('Vous êtes déconnecté(e). À bientôt !');
+        $this->redirect('/');
     }
 
-    /**
-     * Verifie si la session est expiree
-     */
-    public function checkSessionExpiration(): bool
-    {
-        if (!isset($_SESSION['last_activity'])) {
-            return false;
-        }
+    /* ---------- Mot de passe oublie ---------- */
 
-        if (time() - $_SESSION['last_activity'] > $this->sessionLifetime) {
-            $this->logout();
-            return true;
-        }
-
-        $_SESSION['last_activity'] = time();
-        return false;
-    }
-
-    /**
-     * Affiche le formulaire de mot de passe oublie
-     */
     public function forgotPassword(): void
     {
-        $this->app->render('auth/forgot_password', [
-            'csrf_token' => Csrf::get()
-        ]);
+        $this->render('auth/forgot_password', ['title' => 'Mot de passe oublié']);
     }
 
-    /**
-     * Traite la demande de reinitialisation de mot de passe
-     */
     public function handleForgotPassword(): void
     {
-        Csrf::check();
-
-        $email = $this->app->request()->data['email'] ?? '';
-
-        $data = ['email' => $email];
-        $validator = new Validator($data);
-        $validator->required('email');
-        $validator->email('email');
-
-        if ($validator->fails()) {
-            Flash::error('Veuillez entrer une adresse email valide.');
-            $this->app->render('auth/forgot_password', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
-            ]);
+        if (!$this->csrfOk('/mot-de-passe-oublie')) {
             return;
         }
-
-        $stmt = $this->app->db()->prepare('SELECT id FROM users WHERE email = ?');
-        $stmt->execute([$email]);
-        $user = $stmt->fetch();
-
-        if (!$user) {
-            Flash::success('Si cette adresse email existe, vous recevrez un lien de reinitialisation.');
-            $this->app->redirect('/connexion');
+        $data = $this->input();
+        $v = (new Validator($data))->required('email', 'E-mail')->email('email', 'E-mail');
+        if ($v->fails()) {
+            Form::fail($data, $v->errors());
+            $this->redirect('/mot-de-passe-oublie');
             return;
         }
-
-        $token = bin2hex(random_bytes(32));
-        $tokenHash = hash('sha256', $token);
-        $expiresAt = date('Y-m-d H:i:s', strtotime('+1 hour'));
-
-        $stmt = $this->app->db()->prepare('SELECT id FROM password_resets WHERE user_id = ?');
-        $stmt->execute([$user['id']]);
-        $existingReset = $stmt->fetch();
-
-        if ($existingReset) {
-            $stmt = $this->app->db()->prepare(
-                'UPDATE password_resets SET token_hash = ?, expiration = ? WHERE user_id = ?'
-            );
-            $stmt->execute([$tokenHash, $expiresAt, $user['id']]);
-        } else {
-            $stmt = $this->app->db()->prepare(
-                'INSERT INTO password_resets (user_id, token_hash, expiration) VALUES (?, ?, ?)'
-            );
-            $stmt->execute([$user['id'], $tokenHash, $expiresAt]);
+        $email = mb_strtolower($data['email']);
+        $user = Db::one('SELECT id, email FROM users WHERE lower(email) = ? AND actif = 1', [$email]);
+        if ($user) {
+            $token = $this->createToken((int) $user['id'], 'reset', $this->security('reset_token_lifetime'));
+            (new MailService())->sendPasswordReset($user['email'], $token);
         }
-
-        $this->mailService->sendPasswordReset($email, $token);
-
-        Flash::success('Si cette adresse email existe, vous recevrez un lien de reinitialisation.');
-        $this->app->redirect('/connexion');
+        // Meme message dans tous les cas : on ne revele pas si l'adresse existe
+        Flash::success(self::GENERIC_RESET_MESSAGE);
+        $this->redirect('/connexion');
     }
 
-    /**
-     * Affiche le formulaire de reinitialisation de mot de passe
-     */
     public function resetPassword(): void
     {
-        $token = $this->app->request()->query['token'] ?? '';
-
-        if (!$token) {
-            Flash::error('Lien de reinitialisation invalide.');
-            $this->app->redirect('/mot-de-passe-oublie');
+        $token = (string) ($_GET['token'] ?? '');
+        if (!$this->findToken($token, 'reset')) {
+            Flash::error('Ce lien de réinitialisation est invalide, déjà utilisé ou expiré. Faites une nouvelle demande.');
+            $this->redirect('/mot-de-passe-oublie');
             return;
         }
-
-        $this->app->render('auth/reset_password', [
-            'token' => $token,
-            'csrf_token' => Csrf::get()
-        ]);
+        $this->render('auth/reset_password', ['title' => 'Nouveau mot de passe', 'token' => $token]);
     }
 
-    /**
-     * Traite la reinitialisation de mot de passe
-     */
     public function handleResetPassword(): void
     {
-        Csrf::check();
-
-        $token = $this->app->request()->data['token'] ?? '';
-        $password = $this->app->request()->data['password'] ?? '';
-        $passwordConfirm = $this->app->request()->data['password_confirm'] ?? '';
-
-        $data = ['password' => $password];
-        $validator = new Validator($data);
-        $validator->required('password');
-        $validator->minLength('password', 8);
-        $validator->match('password', $passwordConfirm);
-
-        if ($validator->fails()) {
-            Flash::error('Veuillez corriger les erreurs du formulaire.');
-            $this->app->render('auth/reset_password', [
-                'token' => $token,
-                'csrf_token' => Csrf::get(),
-                'errors' => $validator->errors()
-            ]);
+        if (!$this->csrfOk('/mot-de-passe-oublie')) {
             return;
         }
-
-        $tokenHash = hash('sha256', $token);
-        $stmt = $this->app->db()->prepare(
-            'SELECT user_id, expiration FROM password_resets WHERE token_hash = ?'
-        );
-        $stmt->execute([$tokenHash]);
-        $reset = $stmt->fetch();
-
+        $data = $this->input();
+        $token = (string) ($data['token'] ?? '');
+        $reset = $this->findToken($token, 'reset');
         if (!$reset) {
-            Flash::error('Lien de reinitialisation invalide ou expire.');
-            $this->app->redirect('/mot-de-passe-oublie');
+            Flash::error('Ce lien de réinitialisation est invalide, déjà utilisé ou expiré. Faites une nouvelle demande.');
+            $this->redirect('/mot-de-passe-oublie');
             return;
         }
-
-        if (strtotime($reset['expiration']) < time()) {
-            Flash::error('Lien de reinitialisation expire.');
-            $this->app->redirect('/mot-de-passe-oublie');
+        $v = (new Validator($data))
+            ->required('password', 'Mot de passe')->minLength('password', 8, 'Mot de passe')->maxLength('password', 72, 'Mot de passe')
+            ->required('password_confirm', 'Confirmation')->match('password_confirm', 'password', 'Confirmation');
+        if ($v->fails()) {
+            Form::fail([], $v->errors());
+            $this->redirect('/reinitialisation-mot-de-passe?token=' . urlencode($token));
             return;
         }
-
-        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-        $stmt = $this->app->db()->prepare(
-            'UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?'
-        );
-        $stmt->execute([$passwordHash, date('Y-m-d H:i:s'), $reset['user_id']]);
-
-        $stmt = $this->app->db()->prepare(
-            'DELETE FROM password_resets WHERE user_id = ?'
-        );
-        $stmt->execute([$reset['user_id']]);
-
-        Flash::success('Votre mot de passe a ete reinitialise. Vous pouvez maintenant vous connecter.');
-        $this->app->redirect('/connexion');
+        Db::transaction(function () use ($reset, $data) {
+            Db::update('users', ['password_hash' => password_hash($data['password'], PASSWORD_DEFAULT), 'updated_at' => Db::now()], 'id = ?', [$reset['user_id']]);
+            // Jeton a usage unique : tous les jetons de reinitialisation de ce compte sont supprimes
+            Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'reset'", [$reset['user_id']]);
+        });
+        AuditLog::log('mot_de_passe', 'user', (int) $reset['user_id'], ['via' => 'lien e-mail'], (int) $reset['user_id']);
+        Flash::success('Votre mot de passe a été modifié. Vous pouvez vous connecter.');
+        $this->redirect('/connexion');
     }
 
-    /**
-     * Verifie l'adresse email
-     */
+    /* ---------- Verification de l'e-mail ---------- */
+
     public function verifyEmail(): void
     {
-        $token = $this->app->request()->query['token'] ?? '';
-
-        if (!$token) {
-            Flash::error('Lien de verification invalide.');
-            $this->app->redirect('/connexion');
+        $token = (string) ($_GET['token'] ?? '');
+        $row = $this->findToken($token, 'verification');
+        if (!$row) {
+            Flash::error('Ce lien de vérification est invalide ou expiré.');
+            $this->redirect(Auth::check() ? '/profil' : '/connexion');
             return;
         }
+        Db::update('users', ['email_verifie' => 1, 'updated_at' => Db::now()], 'id = ?', [$row['user_id']]);
+        Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'verification'", [$row['user_id']]);
+        Flash::success('Votre adresse e-mail est vérifiée. Merci !');
+        $this->redirect(Auth::check() ? '/profil' : '/connexion');
+    }
 
-        $tokenHash = hash('sha256', $token);
-        $stmt = $this->app->db()->prepare(
-            'SELECT user_id, expiration FROM password_resets WHERE token_hash = ?'
-        );
-        $stmt->execute([$tokenHash]);
-        $reset = $stmt->fetch();
+    /* ---------- Jetons ---------- */
 
-        if (!$reset) {
-            Flash::error('Lien de verification invalide ou expire.');
-            $this->app->redirect('/connexion');
-            return;
+    /** Cree un jeton aleatoire ; seul son hash SHA-256 est stocke en base */
+    private function createToken(int $userId, string $type, int $lifetime): string
+    {
+        $token = bin2hex(random_bytes(32));
+        Db::exec('DELETE FROM password_resets WHERE user_id = ? AND type = ?', [$userId, $type]);
+        Db::insert('password_resets', [
+            'user_id' => $userId,
+            'type' => $type,
+            'token_hash' => hash('sha256', $token),
+            'expiration' => date('Y-m-d H:i:s', time() + $lifetime),
+            'created_at' => Db::now(),
+        ]);
+        return $token;
+    }
+
+    private function findToken(string $token, string $type): ?array
+    {
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return null;
         }
-
-        if (strtotime($reset['expiration']) < time()) {
-            Flash::error('Lien de verification expire.');
-            $this->app->redirect('/connexion');
-            return;
-        }
-
-        $stmt = $this->app->db()->prepare(
-            'UPDATE users SET email_verifie = 1, updated_at = ? WHERE id = ?'
+        return Db::one(
+            'SELECT * FROM password_resets WHERE token_hash = ? AND type = ? AND expiration > ?',
+            [hash('sha256', $token), $type, Db::now()]
         );
-        $stmt->execute([date('Y-m-d H:i:s'), $reset['user_id']]);
-
-        $stmt = $this->app->db()->prepare(
-            'DELETE FROM password_resets WHERE user_id = ?'
-        );
-        $stmt->execute([$reset['user_id']]);
-
-        Flash::success('Votre adresse email a ete verifiee avec succes.');
-        $this->app->redirect('/connexion');
     }
 }

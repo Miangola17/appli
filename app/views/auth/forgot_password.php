@@ -1,41 +1,16 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mot de passe oublie - Bibliotheque</title>
-</head>
-<body>
-    <h1>Mot de passe oublie</h1>
-    
-    <?php if (Flash::has('error')): ?>
-        <div class="alert alert-error">
-            <?= e(Flash::get('error')) ?>
-        </div>
-    <?php endif; ?>
-    
-    <?php if (Flash::has('success')): ?>
-        <div class="alert alert-success">
-            <?= e(Flash::get('success')) ?>
-        </div>
-    <?php endif; ?>
-    
-    <p>Entrez votre adresse email pour recevoir un lien de reinitialisation.</p>
-    
-    <form method="POST" action="/mot-de-passe-oublie">
-        <?= Csrf::field() ?>
-        
-        <div class="form-group">
-            <label for="email">Email :</label>
-            <input type="email" id="email" name="email" value="<?= e($old['email'] ?? '') ?>" required>
-            <?php if (isset($errors['email'])): ?>
-                <div class="error"><?= e($errors['email']) ?></div>
-            <?php endif; ?>
-        </div>
-        
-        <button type="submit">Envoyer le lien</button>
-    </form>
-    
-    <p><a href="/connexion">Retour a la connexion</a></p>
-</body>
-</html>
+<div class="auth">
+    <div class="auth__card card">
+        <h1>Mot de passe oublié</h1>
+        <p class="muted">Saisissez l'adresse de votre compte : nous vous enverrons un lien valable 1 heure pour choisir un nouveau mot de passe.</p>
+        <form method="post" action="/mot-de-passe-oublie" class="form" data-submit-once novalidate>
+            <?= csrf_field() ?>
+            <div class="field">
+                <label for="email">Adresse e-mail</label>
+                <input type="email" id="email" name="email" value="<?= e(old('email')) ?>" autocomplete="email" required<?= field_attrs('email') ?>>
+                <?= field_message('email') ?>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block" data-loading-text="Envoi…">Envoyer le lien</button>
+        </form>
+        <p class="auth__alt"><a href="/connexion">‹ Retour à la connexion</a></p>
+    </div>
+</div>

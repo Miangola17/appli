@@ -1,47 +1,32 @@
-<?php use app\core\Flash; ?>
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription - Bibliotheque</title>
-</head>
-<body>
-    <h1>Inscription</h1>
-    
-    <?php if (Flash::has('error')): ?>
-        <div style="color: red;">
-            <?= e(Flash::get('error')) ?>
-        </div>
-    <?php endif; ?>
-    
-    <form method="POST" action="/inscription">
-        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
-        
-        <div>
-            <label for="nom">Nom :</label>
-            <input type="text" id="nom" name="nom" required>
-        </div>
-        
-        <div>
-            <label for="email">Email :</label>
-            <input type="email" id="email" name="email" required>
-        </div>
-        
-        <div>
-            <label for="password">Mot de passe :</label>
-            <input type="password" id="password" name="password" required minlength="8">
-            <small>Minimum 8 caracteres</small>
-        </div>
-        
-        <div>
-            <label for="password_confirm">Confirmation du mot de passe :</label>
-            <input type="password" id="password_confirm" name="password_confirm" required>
-        </div>
-        
-        <button type="submit">S'inscrire</button>
-    </form>
-    
-    <p>Deja inscrit ? <a href="/connexion">Connectez-vous</a></p>
-</body>
-</html>
+<div class="auth">
+    <div class="auth__card card">
+        <h1>Créer un compte</h1>
+        <p class="muted">Le compte créé a le rôle <strong>Bibliothécaire</strong>. Un administrateur peut ensuite l'élever.</p>
+        <form method="post" action="/inscription" class="form" data-submit-once novalidate>
+            <?= csrf_field() ?>
+            <div class="field">
+                <label for="nom">Nom complet</label>
+                <input type="text" id="nom" name="nom" value="<?= e(old('nom')) ?>" autocomplete="name" maxlength="100" required<?= field_attrs('nom') ?>>
+                <?= field_message('nom') ?>
+            </div>
+            <div class="field">
+                <label for="email">Adresse e-mail</label>
+                <input type="email" id="email" name="email" value="<?= e(old('email')) ?>" autocomplete="email" maxlength="190" required<?= field_attrs('email') ?>>
+                <?= field_message('email') ?>
+            </div>
+            <div class="field">
+                <label for="password">Mot de passe</label>
+                <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="pwd-help"<?= field_attrs('password') ?>>
+                <p class="field__help" id="pwd-help">8 caractères minimum. Une phrase de passe est plus sûre et plus facile à retenir.</p>
+                <?= field_message('password') ?>
+            </div>
+            <div class="field">
+                <label for="password_confirm">Confirmer le mot de passe</label>
+                <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required<?= field_attrs('password_confirm') ?>>
+                <?= field_message('password_confirm') ?>
+            </div>
+            <button type="submit" class="btn btn--primary btn--block" data-loading-text="Création du compte…">Créer mon compte</button>
+        </form>
+        <p class="auth__alt">Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+    </div>
+</div>
