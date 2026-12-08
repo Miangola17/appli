@@ -22,6 +22,13 @@ class EmpruntController
 {
     private Engine $app;
 
+    private function parseEmpruntId(string $id): ?int
+    {
+        $validatedId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $validatedId === false ? null : $validatedId;
+    }
+
     public function __construct(Engine $app)
     {
         $this->app = $app;
@@ -110,23 +117,35 @@ class EmpruntController
             $emprunt['en_retard'] = EmpruntHelper::estEnRetard($emprunt);
         }
 
-        $this->app->render('emprunts/index', [
-            'emprunts' => $emprunts,
-            'page' => $page,
-            'totalPages' => $totalPages,
-            'total' => $total,
-            'search' => $search,
-            'statut' => $statut,
-            'en_retard' => $enRetard,
-            'csrf_token' => Csrf::get()
+        $this->app->render('layout', [
+            'title' => 'Emprunts',
+            'contentView' => 'emprunts/index',
+            'contentData' => [
+                'emprunts' => $emprunts,
+                'page' => $page,
+                'totalPages' => $totalPages,
+                'total' => $total,
+                'search' => $search,
+                'statut' => $statut,
+                'en_retard' => $enRetard,
+                'csrf_token' => Csrf::get()
+            ],
+            'flashMessages' => Flash::get()
         ]);
     }
 
     /**
      * Affiche les details d'un emprunt
      */
-    public function show(int $id): void
+    public function show(string $id): void
     {
+        $id = $this->parseEmpruntId($id);
+        if ($id === null) {
+            Flash::error('Emprunt introuvable.');
+            $this->app->redirect('/emprunts');
+            return;
+        }
+
         // Filtre pour les bibliothecaires : ne voir que leurs propres emprunts
         $userCondition = '';
         $params = [$id];
@@ -166,9 +185,14 @@ class EmpruntController
         $emprunt['en_retard'] = EmpruntHelper::estEnRetard($emprunt);
         $emprunt['jours_retard'] = EmpruntHelper::joursRetard($emprunt);
 
-        $this->app->render('emprunts/show', [
-            'emprunt' => $emprunt,
-            'lignes' => $lignes
+        $this->app->render('layout', [
+            'title' => 'Emprunt #' . $emprunt['id'],
+            'contentView' => 'emprunts/show',
+            'contentData' => [
+                'emprunt' => $emprunt,
+                'lignes' => $lignes
+            ],
+            'flashMessages' => Flash::get()
         ]);
     }
 
@@ -197,10 +221,15 @@ class EmpruntController
         $stmt->execute();
         $livres = $stmt->fetchAll();
 
-        $this->app->render('emprunts/create', [
-            'adherents' => $adherents,
-            'livres' => $livres,
-            'csrf_token' => Csrf::get()
+        $this->app->render('layout', [
+            'title' => 'Nouvel emprunt',
+            'contentView' => 'emprunts/create',
+            'contentData' => [
+                'adherents' => $adherents,
+                'livres' => $livres,
+                'csrf_token' => Csrf::get()
+            ],
+            'flashMessages' => Flash::get()
         ]);
     }
 
@@ -318,9 +347,16 @@ class EmpruntController
     /**
      * Retourne un emprunt
      */
-    public function return(int $id): void
+    public function return(string $id): void
     {
         Csrf::check();
+
+        $id = $this->parseEmpruntId($id);
+        if ($id === null) {
+            Flash::error('Emprunt introuvable ou deja retourne.');
+            $this->app->redirect('/emprunts');
+            return;
+        }
 
         $stmt = $this->app->db()->prepare(
             'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL'
@@ -389,9 +425,16 @@ class EmpruntController
     /**
      * Annule un emprunt (suppression logique)
      */
-    public function cancel(int $id): void
+    public function cancel(string $id): void
     {
         Csrf::check();
+
+        $id = $this->parseEmpruntId($id);
+        if ($id === null) {
+            Flash::error('Emprunt introuvable ou deja annule.');
+            $this->app->redirect('/emprunts');
+            return;
+        }
 
         $stmt = $this->app->db()->prepare(
             'SELECT * FROM emprunts WHERE id = ? AND statut = ? AND deleted_at IS NULL'

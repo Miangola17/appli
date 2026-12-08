@@ -15,6 +15,8 @@ return [
         'url' => '/',
         'role' => null,
     ],
+
+    // Pages pour les visiteurs uniquement
     [
         'label' => 'Connexion',
         'url' => '/connexion',
@@ -43,20 +45,10 @@ return [
         'role' => 'utilisateur',
     ],
 
-    // Pages pour les gestionnaires (responsables)
-    [
-        'label' => 'Tableau de bord',
-        'url' => '/tableau-de-bord',
-        'role' => 'gestionnaire',
-    ],
+    // Pages pour les gestionnaires
     [
         'label' => 'Adhérents',
         'url' => '/adherents',
-        'role' => 'gestionnaire',
-    ],
-    [
-        'label' => 'Nouvel adhérent',
-        'url' => '/adherents/nouveau',
         'role' => 'gestionnaire',
     ],
     [
@@ -65,31 +57,21 @@ return [
         'role' => 'gestionnaire',
     ],
     [
-        'label' => 'Nouveau livre',
-        'url' => '/livres/nouveau',
-        'role' => 'gestionnaire',
-    ],
-    [
         'label' => 'Catégories',
         'url' => '/categories',
         'role' => 'gestionnaire',
     ],
     [
-        'label' => 'Nouvelle catégorie',
-        'url' => '/categories/nouveau',
+        'label' => 'Corbeille',
+        'url' => '/corbeille',
         'role' => 'gestionnaire',
     ],
 
-    // Pages pour les administrateurs
+    // Pages pour les administrateurs uniquement
     [
         'label' => 'Utilisateurs',
         'url' => '/admin/utilisateurs',
         'role' => 'administrateur',
-    ],
-    [
-        'label' => 'Corbeille',
-        'url' => '/corbeille',
-        'role' => 'gestionnaire',
     ],
     [
         'label' => 'Journal des actions',
@@ -102,5 +84,15 @@ return [
         'label' => 'Déconnexion',
         'url' => '/deconnexion',
         'role' => 'utilisateur',
+    ],
+    [
+        'label' => 'Déconnexion',
+        'url' => '/deconnexion',
+        'role' => 'gestionnaire',
+    ],
+    [
+        'label' => 'Déconnexion',
+        'url' => '/deconnexion',
+        'role' => 'administrateur',
     ],
 ];

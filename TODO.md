@@ -215,17 +215,17 @@ Pieges a eviter :
 
 Pieges a eviter :
 - [ ok] [S] Menu different selon le role (lit `menu.php` + `Auth::user()`)
-- [ ] [S] Retour arriere toujours possible (bouton "Retour", fil d'Ariane, bouton precedent du navigateur)
-- [ ] [S] Aucun lien mort : tester tout le menu avec chaque role
-- [ ] [S] Etat garde au rafraichissement : page, tri, recherche, filtres dans l'URL
+- [ok ] [S] Retour arriere toujours possible (bouton "Retour", fil d'Ariane, bouton precedent du navigateur)
+- [ ok] [S] Aucun lien mort : tester tout le menu avec chaque role
+- [ok ] [S] Etat garde au rafraichissement : page, tri, recherche, filtres dans l'URL
 - [ ok] [S] Ecrans courants a 2 ou 3 clics maximum ; element actif du menu mis en evidence
 
 ### 4.2 Adherents (N1) - besoins 4, 5, 6, 7
-- [ ] [S] Liste : pagination, tri, recherche (nom, numero de carte), filtre (adherents avec emprunt en cours)
-- [ ] [S] Fiche : infos, emprunts en cours et passes (lecture en base avec un `JOIN`), actions selon le role
-- [ ] [S] Formulaire creation/modification
-- [ ] [S] Suppression avec confirmation (logique), refusee si emprunts en cours
-- [ ] [S] Appeler `AuditLog::log()` sur creation, modification, suppression
+- [ ok] [S] Liste : pagination, tri, recherche (nom, numero de carte), filtre (adherents avec emprunt en cours)
+- [ ok] [S] Fiche : infos, emprunts en cours et passes (lecture en base avec un `JOIN`), actions selon le role
+- [ ok] [S] Formulaire creation/modification
+- [ ok] [S] Suppression avec confirmation (logique), refusee si emprunts en cours
+- [ ok] [S] Appeler `AuditLog::log()` sur creation, modification, suppression
 
 ### 4.3 Categories et livres (N2) - besoins 4, 5, 6, 7
 - [ ] [S] Categories : liste, fiche (livres de la categorie), formulaire, suppression refusee si elle contient des livres
