@@ -20,3 +20,5 @@
 #18 /home/gougoula/Documents/S5/Mr Rojo/appli/appli/app/config/bootstrap.php(99): flight\Engine->__call()
 #19 /home/gougoula/Documents/S5/Mr Rojo/appli/appli/public/index.php(28): require('...')
 #20 {main}
+[08-Dec-2026 11:43:44 Indian/Antananarivo] PHP Parse error:  syntax error, unexpected token "<<" in /home/gougoula/Documents/S5/Mr Rojo/appli/appli/app/controllers/DashboardController.php on line 55
+[08-Dec-2026 11:43:50 Indian/Antananarivo] PHP Parse error:  syntax error, unexpected token "<<" in /home/gougoula/Documents/S5/Mr Rojo/appli/appli/app/controllers/DashboardController.php on line 55
