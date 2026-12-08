@@ -98,9 +98,17 @@ if (!function_exists('e')) {
 					$type = in_array($flash['type'], [ 'success', 'error', 'warning', 'info' ], true)
 						? $flash['type']
 						: 'info';
+					$flashLabels = [
+						'success' => 'Succès :',
+						'error' => 'Erreur :',
+						'warning' => 'Attention :',
+						'info' => 'Information :'
+					];
 				?>
-					<div class="flash flash-<?= e($type) ?>" role="status">
-						<?= e($flash['message']) ?>
+					<div class="flash flash-<?= e($type) ?>" role="<?= $type === 'error' ? 'alert' : 'status' ?>" data-dismissible-flash>
+						<strong class="flash__label"><?= e($flashLabels[$type]) ?></strong>
+						<span class="flash__message"><?= e($flash['message']) ?></span>
+						<button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
 					</div>
 				<?php } ?>
 			</div>
@@ -116,5 +124,6 @@ if (!function_exists('e')) {
 			</div>
 		</footer>
 	</div>
+	<script src="/js/form-submit.js" defer nonce="<?= e((string)$app->get('csp_nonce')) ?>"></script>
 </body>
 </html>

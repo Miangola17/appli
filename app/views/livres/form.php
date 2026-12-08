@@ -17,15 +17,18 @@ $action = $isEdit ? '/livres/' . (int)$bookId : '/livres';
 <div class="page-content">
     <?php if (!empty($errors)): ?>
         <div class="flash flash-error" role="alert">
-            <?php foreach ($errors as $error): ?>
-                <p><?= e($error) ?></p>
-            <?php endforeach; ?>
+            <strong class="flash__label">Erreur :</strong>
+            <div class="flash__message">
+                <?php foreach ($errors as $error): ?>
+                    <p><?= e($error) ?></p>
+                <?php endforeach; ?>
+            </div>
         </div>
     <?php endif; ?>
 
     <div class="card">
         <div class="card__body">
-            <form action="<?= e($action) ?>" method="POST">
+            <form action="<?= e($action) ?>" method="POST" data-disable-on-submit>
                 <input type="hidden" name="_csrf_token" value="<?= e($csrf_token) ?>">
 
                 <div class="form-group">

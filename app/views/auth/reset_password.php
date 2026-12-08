@@ -3,24 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/assets/css/app.css">
     <title>Reinitialisation du mot de passe - Bibliotheque</title>
 </head>
 <body>
     <h1>Reinitialisation du mot de passe</h1>
     
     <?php if (Flash::has('error')): ?>
-        <div class="alert alert-error">
-            <?= e(Flash::get('error')) ?>
+        <div class="flash flash-error" role="alert" data-dismissible-flash>
+            <strong>Erreur :</strong> <?= e(Flash::get('error')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
     
     <?php if (Flash::has('success')): ?>
-        <div class="alert alert-success">
-            <?= e(Flash::get('success')) ?>
+        <div class="flash flash-success" role="status" data-dismissible-flash>
+            <strong>Succès :</strong> <?= e(Flash::get('success')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
     
-    <form method="POST" action="/reinitialisation-mot-de-passe">
+    <form method="POST" action="/reinitialisation-mot-de-passe" data-disable-on-submit data-loading-text="Réinitialisation...">
         <?= Csrf::field() ?>
         <input type="hidden" name="token" value="<?= e($token) ?>">
         
@@ -45,5 +48,6 @@
     </form>
     
     <p><a href="/connexion">Retour a la connexion</a></p>
+<script src="/js/form-submit.js" defer nonce="<?= e((string)Flight::app()->get('csp_nonce')) ?>"></script>
 </body>
 </html>

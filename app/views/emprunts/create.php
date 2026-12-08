@@ -13,14 +13,15 @@ use app\core\Flash;
 
 <div class="page-content">
     <?php if (Flash::has('error')): ?>
-        <div class="flash flash-error">
-            <?= e(Flash::get('error')) ?>
+        <div class="flash flash-error" role="alert" data-dismissible-flash>
+            <strong>Erreur :</strong> <?= e(Flash::get('error')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
     
     <div class="card">
         <div class="card__body">
-            <form method="POST" action="/emprunts">
+            <form method="POST" action="/emprunts" data-disable-on-submit data-loading-text="Création...">
                 <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
 
                 <!-- Sélection de l'adhérent -->

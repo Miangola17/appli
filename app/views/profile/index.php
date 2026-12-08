@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/assets/css/app.css">
     <title>Profil et parametres - Bibliotheque</title>
 </head>
 <body>
@@ -12,18 +13,20 @@
     <p><a href="/emprunts">Retour aux emprunts</a></p>
 
     <?php if (Flash::has('error')): ?>
-        <div style="color: red;">
-            <?= e(Flash::get('error')) ?>
+        <div class="flash flash-error" role="alert" data-dismissible-flash>
+            <strong>Erreur :</strong> <?= e(Flash::get('error')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
 
     <?php if (Flash::has('success')): ?>
-        <div style="color: green;">
-            <?= e(Flash::get('success')) ?>
+        <div class="flash flash-success" role="status" data-dismissible-flash>
+            <strong>Succès :</strong> <?= e(Flash::get('success')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
 
-    <form method="POST" action="/profil">
+    <form method="POST" action="/profil" data-disable-on-submit>
         <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
 
         <h2>Informations personnelles</h2>
@@ -91,5 +94,6 @@
 
         <button type="submit">Enregistrer les modifications</button>
     </form>
+<script src="/js/form-submit.js" defer nonce="<?= e((string)Flight::app()->get('csp_nonce')) ?>"></script>
 </body>
 </html>

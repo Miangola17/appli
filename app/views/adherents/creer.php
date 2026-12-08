@@ -10,7 +10,7 @@
 <div class="page-content">
     <div class="card">
         <div class="card__body">
-            <form action="/adherents" method="POST">
+            <form action="/adherents" method="POST" data-disable-on-submit>
                 <!-- TODO: Ajouter Csrf::field() -->
                 
                 <div class="form-group">
