@@ -4,18 +4,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/assets/css/app.css">
     <title>Inscription - Bibliotheque</title>
 </head>
 <body>
     <h1>Inscription</h1>
     
     <?php if (Flash::has('error')): ?>
-        <div style="color: red;">
-            <?= e(Flash::get('error')) ?>
+        <div class="flash flash-error" role="alert" data-dismissible-flash>
+            <strong>Erreur :</strong> <?= e(Flash::get('error')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
     
-    <form method="POST" action="/inscription">
+    <form method="POST" action="/inscription" data-disable-on-submit data-loading-text="Inscription...">
         <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
         
         <div>
@@ -43,5 +45,6 @@
     </form>
     
     <p>Deja inscrit ? <a href="/connexion">Connectez-vous</a></p>
+<script src="/js/form-submit.js" defer nonce="<?= e((string)Flight::app()->get('csp_nonce')) ?>"></script>
 </body>
 </html>

@@ -5,7 +5,7 @@
     <div class="page-header__actions">
         <a href="/categories" class="btn btn-secondary">Retour</a>
         <a href="/categories/<?= e($category['id']) ?>/modifier" class="btn btn-primary">Modifier</a>
-        <form action="/categories/<?= e($category['id']) ?>/supprimer" method="POST" class="form-inline" onsubmit="return confirm('Supprimer cette catégorie ?')">
+        <form action="/categories/<?= e($category['id']) ?>/supprimer" method="POST" class="form-inline" data-disable-on-submit data-loading-text="Suppression..." onsubmit="return confirm('Supprimer cette catégorie ?')">
             <input type="hidden" name="_csrf_token" value="<?= e($csrf_token) ?>">
             <button type="submit" class="btn btn-danger">Supprimer</button>
         </form>

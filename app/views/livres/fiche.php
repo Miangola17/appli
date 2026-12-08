@@ -5,7 +5,7 @@
     <div class="page-header__actions">
         <a href="/livres" class="btn btn-secondary">Retour</a>
         <a href="/livres/<?= e($livre['id']) ?>/modifier" class="btn btn-primary">Modifier</a>
-        <form action="/livres/<?= e($livre['id']) ?>/supprimer" method="POST" class="form-inline" onsubmit="return confirm('Supprimer ce livre ? Son historique d’emprunts sera conservé.')">
+        <form action="/livres/<?= e($livre['id']) ?>/supprimer" method="POST" class="form-inline" data-disable-on-submit data-loading-text="Suppression..." onsubmit="return confirm('Supprimer ce livre ? Son historique d’emprunts sera conservé.')">
             <input type="hidden" name="_csrf_token" value="<?= e($csrf_token) ?>">
             <button type="submit" class="btn btn-danger">Supprimer</button>
         </form>

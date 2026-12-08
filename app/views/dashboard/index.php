@@ -83,7 +83,14 @@ $snapshotPeriod = 'Situation au ' . $calculatedAt;
                 <h2>Emprunts par mois</h2>
                 <p>Nombre d’emprunts non annulés ni supprimés. Chart.js est utilisé pour ses graphiques en barres responsives ; un tableau de données reste disponible ci-dessous.</p>
                 <div class="dashboard-chart">
-                    <canvas id="loans-by-month" role="img" aria-label="Graphique en barres des emprunts par mois"></canvas>
+                    <?php if (!$hasMonthlyData): ?>
+                        <p class="dashboard-empty" role="status">Aucun emprunt sur cette période.</p>
+                    <?php else: ?>
+                        <p id="loans-by-month-status" class="dashboard-chart-loading" role="status" aria-live="polite">
+                            Préparation du graphique… Les données restent disponibles dans le tableau.
+                        </p>
+                        <canvas id="loans-by-month" role="img" aria-label="Graphique en barres des emprunts par mois"></canvas>
+                    <?php endif; ?>
                 </div>
                 <details class="dashboard-data">
                     <summary>Afficher les données du graphique</summary>
@@ -105,9 +112,12 @@ $snapshotPeriod = 'Situation au ' . $calculatedAt;
                 <h2>Exemplaires empruntés par catégorie</h2>
                 <p>Quantités empruntées, regroupées par catégorie sur la même période.</p>
                 <?php if ($categoryLabels === []): ?>
-                    <p class="dashboard-empty">Aucune donnée d’emprunt pour cette période.</p>
+                    <p class="dashboard-empty" role="status">Aucune donnée d’emprunt pour cette période.</p>
                 <?php else: ?>
                     <div class="dashboard-chart dashboard-chart--horizontal">
+                        <p id="loans-by-category-status" class="dashboard-chart-loading" role="status" aria-live="polite">
+                            Préparation du graphique… Les données restent disponibles dans le tableau.
+                        </p>
                         <canvas id="loans-by-category" role="img" aria-label="Graphique en barres horizontales des exemplaires empruntés par catégorie"></canvas>
                     </div>
                 <?php endif; ?>
@@ -182,32 +192,63 @@ $snapshotPeriod = 'Situation au ' . $calculatedAt;
     </section>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" nonce="<?= e($cspNonce) ?>"></script>
+<script id="chartjs-library" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer nonce="<?= e($cspNonce) ?>"></script>
 <script nonce="<?= e($cspNonce) ?>">
     const monthLabels = <?= $monthLabelsJson ?>;
     const monthValues = <?= $monthValuesJson ?>;
     const categoryLabels = <?= $categoryLabelsJson ?>;
     const categoryValues = <?= $categoryValuesJson ?>;
 
-    if (window.Chart) {
-        new Chart(document.getElementById('loans-by-month'), {
-            type: 'bar',
-            data: {
-                labels: monthLabels,
-                datasets: [{
-                    label: 'Emprunts',
-                    data: monthValues,
-                    backgroundColor: '#235b4b',
-                    borderRadius: 4
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    const showChartStatus = (id, message) => {
+        const status = document.getElementById(id);
+        if (status) {
+            status.textContent = message;
+        }
+    };
+
+    const showChartFailure = () => {
+        ['loans-by-month-status', 'loans-by-category-status'].forEach((id) => {
+            const status = document.getElementById(id);
+            if (status) {
+                status.textContent = 'Graphique indisponible. Consultez le tableau des données ci-dessous.';
+                status.classList.add('dashboard-chart-loading--error');
             }
         });
+    };
+
+    let chartsRendered = false;
+    const renderDashboardCharts = () => {
+        if (chartsRendered) {
+            return;
+        }
+        if (!window.Chart) {
+            showChartFailure();
+            return;
+        }
+
+        chartsRendered = true;
+        const monthCanvas = document.getElementById('loans-by-month');
+        if (monthCanvas) {
+            new Chart(monthCanvas, {
+                type: 'bar',
+                data: {
+                    labels: monthLabels,
+                    datasets: [{
+                        label: 'Emprunts',
+                        data: monthValues,
+                        backgroundColor: '#235b4b',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                }
+            });
+            document.getElementById('loans-by-month-status').hidden = true;
+        }
 
         const categoryCanvas = document.getElementById('loans-by-category');
         if (categoryCanvas) {
@@ -230,6 +271,11 @@ $snapshotPeriod = 'Situation au ' . $calculatedAt;
                     scales: { x: { beginAtZero: true, ticks: { precision: 0 } } }
                 }
             });
+            document.getElementById('loans-by-category-status').hidden = true;
         }
-    }
+    };
+
+    const chartLibrary = document.getElementById('chartjs-library');
+    chartLibrary.addEventListener('load', renderDashboardCharts, { once: true });
+    chartLibrary.addEventListener('error', showChartFailure, { once: true });
 </script>

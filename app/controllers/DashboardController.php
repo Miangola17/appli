@@ -96,6 +96,8 @@ class DashboardController
                 $monthValuesByKey[$row['mois']] = (int)$row['total'];
             }
         }
+        $monthValues = array_values($monthValuesByKey);
+        $hasMonthlyData = array_sum($monthValues) > 0;
 
         $stmt = $db->prepare(
             "SELECT COALESCE(c.nom, 'Sans catégorie') AS categorie,
@@ -159,7 +161,8 @@ class DashboardController
                     'inscrit_avant' => $periodEndValue
                 ]),
                 'monthLabels' => $monthLabels,
-                'monthValues' => array_values($monthValuesByKey),
+                'monthValues' => $monthValues,
+                'hasMonthlyData' => $hasMonthlyData,
                 'categoryLabels' => $categoryLabels,
                 'categoryValues' => $categoryValues,
                 'overdueList' => $overdueList,

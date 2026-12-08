@@ -12,24 +12,30 @@ use app\core\Flash;
     <div class="card">
         <div class="card__body">
             <?php if (isset($_GET['logout']) && $_GET['logout'] === '1'): ?>
-                <div class="flash flash-success">
-                    Vous avez été déconnecté.
+                <div class="flash flash-success" role="status" data-dismissible-flash>
+                    <strong class="flash__label">Succès :</strong>
+                    <span class="flash__message">Vous avez été déconnecté.</span>
+                    <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
                 </div>
             <?php endif; ?>
 
             <?php if (Flash::has('error')): ?>
-                <div class="flash flash-error">
-                    <?= e(Flash::get('error')) ?>
+                <div class="flash flash-error" role="alert" data-dismissible-flash>
+                    <strong class="flash__label">Erreur :</strong>
+                    <span class="flash__message"><?= e(Flash::get('error')) ?></span>
+                    <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
                 </div>
             <?php endif; ?>
 
             <?php if (Flash::has('success')): ?>
-                <div class="flash flash-success">
-                    <?= e(Flash::get('success')) ?>
+                <div class="flash flash-success" role="status" data-dismissible-flash>
+                    <strong class="flash__label">Succès :</strong>
+                    <span class="flash__message"><?= e(Flash::get('success')) ?></span>
+                    <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
                 </div>
             <?php endif; ?>
 
-            <form method="POST" action="/connexion">
+            <form method="POST" action="/connexion" data-disable-on-submit data-loading-text="Connexion...">
                 <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?? '' ?>">
 
                 <div class="form-group">

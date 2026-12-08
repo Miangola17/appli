@@ -13,14 +13,16 @@ use app\core\Flash;
 
 <div class="page-content">
     <?php if (Flash::has('error')): ?>
-        <div class="flash flash-error">
-            <?= e(Flash::get('error')) ?>
+        <div class="flash flash-error" role="alert" data-dismissible-flash>
+            <strong>Erreur :</strong> <?= e(Flash::get('error')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
 
     <?php if (Flash::has('success')): ?>
-        <div class="flash flash-success">
-            <?= e(Flash::get('success')) ?>
+        <div class="flash flash-success" role="status" data-dismissible-flash>
+            <strong>Succès :</strong> <?= e(Flash::get('success')) ?>
+            <button type="button" class="flash__dismiss" data-dismiss-flash>Fermer</button>
         </div>
     <?php endif; ?>
     
@@ -62,8 +64,12 @@ use app\core\Flash;
                 <tr>
                     <th>Statut</th>
                     <td>
-                        <?= $emprunt['statut'] === 'en_cours' ? 'En cours' : ($emprunt['statut'] === 'rendu' ? 'Rendu' : 'Annulé') ?>
-                        <?php if ($emprunt['en_retard']): ?> <strong>(En retard - <?= $emprunt['jours_retard'] ?> jours)</strong><?php endif; ?>
+                        <span class="badge <?= $emprunt['statut'] === 'en_cours' ? 'badge--primary' : 'badge--neutral' ?>">
+                            <?= $emprunt['statut'] === 'en_cours' ? 'En cours' : ($emprunt['statut'] === 'rendu' ? 'Rendu' : 'Annulé') ?>
+                        </span>
+                        <?php if ($emprunt['en_retard']): ?>
+                            <span class="badge badge--warning">En retard — <?= e($emprunt['jours_retard']) ?> jours</span>
+                        <?php endif; ?>
                     </td>
                 </tr>
                 <tr>
@@ -108,12 +114,12 @@ use app\core\Flash;
         <div class="card">
             <div class="card__body">
                 <h2>Actions</h2>
-                <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/retour" class="form-inline">
+                <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/retour" class="form-inline" data-disable-on-submit data-loading-text="Enregistrement...">
                     <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?? '' ?>">
                     <button type="submit" class="btn btn-success">Enregistrer le retour</button>
                 </form>
 
-                <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/annuler" class="form-inline">
+                <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/annuler" class="form-inline" data-disable-on-submit data-loading-text="Annulation...">
                     <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?? '' ?>">
                     <button type="submit" class="btn btn-danger" onclick="return confirm('Êtes-vous sûr de vouloir annuler cet emprunt ?')">Annuler l'emprunt</button>
                 </form>

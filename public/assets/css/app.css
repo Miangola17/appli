@@ -160,9 +160,42 @@ a {
 }
 
 .flash {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 	padding: 0.85rem 1rem;
 	border: 1px solid transparent;
 	border-radius: 0.6rem;
+}
+
+.flash__message {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.flash__label {
+	flex: 0 0 auto;
+}
+
+.flash__dismiss {
+	flex: 0 0 auto;
+	min-height: 2rem;
+	padding: 0.25rem 0.5rem;
+	border: 0;
+	border-radius: 0.35rem;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: 0.875rem;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.flash__dismiss:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
 }
 
 .flash-success {
@@ -823,6 +856,48 @@ a {
 .dashboard-chart {
 	position: relative;
 	height: 18rem;
+}
+
+.dashboard-chart-loading {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	padding: 1rem;
+	background: rgb(255 255 255 / 88%);
+	margin: 0;
+	color: var(--color-muted);
+}
+
+.dashboard-chart-loading::before {
+	width: 1rem;
+	height: 1rem;
+	border: 2px solid var(--color-border);
+	border-top-color: var(--color-primary);
+	border-radius: 50%;
+	content: "";
+	animation: dashboard-chart-spin 700ms linear infinite;
+}
+
+.dashboard-chart-loading--error::before {
+	display: none;
+}
+
+@keyframes dashboard-chart-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.dashboard-chart-loading::before {
+		animation: none;
+	}
+}
+
+.dashboard-empty {
 	margin-block: 1.25rem;
 }
 
