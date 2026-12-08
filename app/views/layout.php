@@ -42,7 +42,7 @@ if (file_exists($menuConfigFile)) {
             $menuItems[] = $item;
         }
         // Si rôle spécifique: visible si l'utilisateur a ce rôle OU si admin
-        elseif ($userRole === $requiredRole || $userRole === 'administrateur') {
+        elseif ($requiredRole !== 'visiteur' && ($userRole === $requiredRole || $userRole === 'administrateur')) {
             $menuItems[] = $item;
         }
     }
