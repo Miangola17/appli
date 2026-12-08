@@ -47,15 +47,14 @@ function buildSortUrl(string $column, ?string $currentSort, string $currentDirec
 $isSorted = $currentSort === $column;
 $sortIcon = '';
 if ($isSorted) {
-    $sortIcon = $currentDirection === 'asc' 
-        ? '<span class="sortable-header__icon sortable-header__icon--asc" aria-hidden="true">&#9650;</span>'
-        : '<span class="sortable-header__icon sortable-header__icon--desc" aria-hidden="true">&#9660;</span>';
+    $sortIcon = $currentDirection === 'asc'
+        ? '<span aria-hidden="true">&#9650;</span>'
+        : '<span aria-hidden="true">&#9660;</span>';
 }
 ?>
 
-<th class="sortable-header">
-    <a href="<?= e(buildSortUrl($column, $currentSort, $currentDirection, $queryParams)) ?>" 
-       class="sortable-header__link <?= $isSorted ? 'sortable-header__link--active' : '' ?>"
+<th>
+    <a href="<?= e(buildSortUrl($column, $currentSort, $currentDirection, $queryParams)) ?>"
        aria-sort="<?= $isSorted ? ($currentDirection === 'asc' ? 'ascending' : 'descending') : 'none' ?>">
         <?= e($label) ?>
         <?= $sortIcon ?>

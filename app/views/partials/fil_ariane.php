@@ -9,14 +9,14 @@ if (empty($items)) {
 }
 ?>
 
-<nav class="breadcrumb" aria-label="Fil d'Ariane">
-    <ol class="breadcrumb-list">
-        <li class="breadcrumb-item">
+<nav aria-label="Fil d'Ariane">
+    <ol>
+        <li>
             <a href="/">Accueil</a>
         </li>
         <?php foreach ($items as $index => $item): ?>
             <?php $isLast = $index === count($items) - 1; ?>
-            <li class="breadcrumb-item <?= $isLast ? 'breadcrumb-item-active' : '' ?>">
+            <li>
                 <?php if ($isLast || empty($item['url'])): ?>
                     <span><?= e($item['label']) ?></span>
                 <?php else: ?>

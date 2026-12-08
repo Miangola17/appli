@@ -32,7 +32,7 @@ class AuthController
     /**
      * Affiche le formulaire d'inscription
      */
-    public function register(): void
+    public function showRegister(): void
     {
         $this->app->render('auth/register', [
             'csrf_token' => Csrf::get()
@@ -129,7 +129,7 @@ class AuthController
     /**
      * Affiche le formulaire de connexion
      */
-    public function login(): void
+    public function showLogin(): void
     {
         $this->app->render('layout', [
             'title' => 'Connexion',
@@ -162,16 +162,7 @@ class AuthController
 
         if ($validator->fails()) {
             Flash::error('Veuillez remplir tous les champs.');
-            $this->app->render('layout', [
-                'title' => 'Connexion',
-                'contentView' => 'auth/login',
-                'contentData' => [
-                    'csrf_token' => Csrf::get(),
-                    'errors' => $validator->errors(),
-                    'old' => ['email' => $email]
-                ],
-                'flashMessages' => \app\core\Flash::get()
-            ]);
+            $this->app->redirect('/connexion');
             return;
         }
 
@@ -186,15 +177,7 @@ class AuthController
 
         if ($recentAttempts['count'] >= $this->maxLoginAttempts) {
             Flash::error('Trop de tentatives de connexion. Veuillez reessayer dans 15 minutes.');
-            $this->app->render('layout', [
-                'title' => 'Connexion',
-                'contentView' => 'auth/login',
-                'contentData' => [
-                    'csrf_token' => Csrf::get(),
-                    'old' => ['email' => $email]
-                ],
-                'flashMessages' => \app\core\Flash::get()
-            ]);
+            $this->app->redirect('/connexion');
             return;
         }
 
@@ -212,30 +195,14 @@ class AuthController
             $stmt->execute([$email, $ip, date('Y-m-d H:i:s')]);
 
             Flash::error('Email ou mot de passe incorrect.');
-            $this->app->render('layout', [
-                'title' => 'Connexion',
-                'contentView' => 'auth/login',
-                'contentData' => [
-                    'csrf_token' => Csrf::get(),
-                    'old' => ['email' => $email]
-                ],
-                'flashMessages' => \app\core\Flash::get()
-            ]);
+            $this->app->redirect('/connexion');
             return;
         }
 
         // Verifier si le compte est actif
         if (!$user['actif']) {
             Flash::error('Votre compte a ete desactive.');
-            $this->app->render('layout', [
-                'title' => 'Connexion',
-                'contentView' => 'auth/login',
-                'contentData' => [
-                    'csrf_token' => Csrf::get(),
-                    'old' => ['email' => $email]
-                ],
-                'flashMessages' => \app\core\Flash::get()
-            ]);
+            $this->app->redirect('/connexion');
             return;
         }
 
@@ -317,7 +284,7 @@ class AuthController
     /**
      * Affiche le formulaire de mot de passe oublie
      */
-    public function forgotPassword(): void
+    public function showForgotPassword(): void
     {
         $this->app->render('auth/forgot_password', [
             'csrf_token' => Csrf::get()
@@ -386,10 +353,8 @@ class AuthController
     /**
      * Affiche le formulaire de reinitialisation de mot de passe
      */
-    public function resetPassword(): void
+    public function showResetPassword(string $token): void
     {
-        $token = $this->app->request()->query['token'] ?? '';
-
         if (!$token) {
             Flash::error('Lien de reinitialisation invalide.');
             $this->app->redirect('/mot-de-passe-oublie');
@@ -405,11 +370,10 @@ class AuthController
     /**
      * Traite la reinitialisation de mot de passe
      */
-    public function handleResetPassword(): void
+    public function handleResetPassword(string $token): void
     {
         Csrf::check();
 
-        $token = $this->app->request()->data['token'] ?? '';
         $password = $this->app->request()->data['password'] ?? '';
         $passwordConfirm = $this->app->request()->data['password_confirm'] ?? '';
 
@@ -466,10 +430,8 @@ class AuthController
     /**
      * Verifie l'adresse email
      */
-    public function verifyEmail(): void
+    public function verifyEmail(string $token): void
     {
-        $token = $this->app->request()->query['token'] ?? '';
-
         if (!$token) {
             Flash::error('Lien de verification invalide.');
             $this->app->redirect('/connexion');

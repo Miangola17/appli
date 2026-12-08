@@ -9,13 +9,13 @@
     <h1>Gestion des utilisateurs</h1>
     
     <?php if (Flash::has('error')): ?>
-        <div class="alert alert-error">
+        <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>
-    
+
     <?php if (Flash::has('success')): ?>
-        <div class="alert alert-success">
+        <div style="color: green;">
             <?= e(Flash::get('success')) ?>
         </div>
     <?php endif; ?>

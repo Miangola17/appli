@@ -1,64 +1,58 @@
-<div class="page-header">
-    <div class="page-header__title">
-        <h1>Modifier l'adhérent</h1>
-    </div>
-    <div class="page-header__actions">
-        <a href="/adherents/<?= e($id ?? '') ?>" class="btn btn-secondary">Annuler</a>
-    </div>
-</div>
+<?php use app\core\Flash; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modifier l'adherent - Bibliotheque</title>
+</head>
+<body>
+    <h1>Modifier l'adherent</h1>
 
-<div class="page-content">
-    <div class="card">
-        <div class="card__body">
-            <form action="/adherents/<?= e($id ?? '') ?>" method="POST">
-                <!-- TODO: Ajouter Csrf::field() -->
-                
-                <div class="form-group">
-                    <label for="numero_carte" class="form-label">Numéro de carte <span class="required">*</span></label>
-                    <input type="text" id="numero_carte" name="numero_carte" class="form-input" value="<?= e($adherent['numero_carte'] ?? '') ?>" required>
-                    <!-- TODO: Validation serveur: unicité -->
-                </div>
+    <p><a href="/adherents/<?= e($adherent['id']) ?>">Retour</a></p>
 
-                <div class="form-group">
-                    <label for="nom" class="form-label">Nom <span class="required">*</span></label>
-                    <input type="text" id="nom" name="nom" class="form-input" value="<?= e($adherent['nom'] ?? '') ?>" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="prenom" class="form-label">Prénom <span class="required">*</span></label>
-                    <input type="text" id="prenom" name="prenom" class="form-input" value="<?= e($adherent['prenom'] ?? '') ?>" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="email" class="form-label">Email <span class="required">*</span></label>
-                    <input type="email" id="email" name="email" class="form-input" value="<?= e($adherent['email'] ?? '') ?>" required>
-                    <!-- TODO: Validation serveur: format email, unicité -->
-                </div>
-
-                <div class="form-group">
-                    <label for="telephone" class="form-label">Téléphone</label>
-                    <input type="tel" id="telephone" name="telephone" class="form-input" value="<?= e($adherent['telephone'] ?? '') ?>">
-                </div>
-
-                <div class="form-group">
-                    <label for="adresse" class="form-label">Adresse</label>
-                    <textarea id="adresse" name="adresse" class="form-textarea" rows="3"><?= e($adherent['adresse'] ?? '') ?></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="statut" class="form-label">Statut</label>
-                    <select id="statut" name="statut" class="form-select">
-                        <option value="actif" <?= (isset($adherent['statut']) && $adherent['statut'] === 'actif') ? 'selected' : '' ?>>Actif</option>
-                        <option value="inactif" <?= (isset($adherent['statut']) && $adherent['statut'] === 'inactif') ? 'selected' : '' ?>>Inactif</option>
-                        <option value="suspendu" <?= (isset($adherent['statut']) && $adherent['statut'] === 'suspendu') ? 'selected' : '' ?>>Suspendu</option>
-                    </select>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Enregistrer</button>
-                    <a href="/adherents/<?= e($id ?? '') ?>" class="btn btn-secondary">Annuler</a>
-                </div>
-            </form>
+    <?php if (Flash::has('error')): ?>
+        <div style="color: red;">
+            <?= e(Flash::get('error')) ?>
         </div>
-    </div>
-</div>
+    <?php endif; ?>
+
+    <?php if (Flash::has('success')): ?>
+        <div style="color: green;">
+            <?= e(Flash::get('success')) ?>
+        </div>
+    <?php endif; ?>
+
+    <form action="/adherents/<?= e($adherent['id']) ?>" method="POST">
+        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+
+        <div>
+            <label for="nom">Nom :</label>
+            <input type="text" id="nom" name="nom" value="<?= e($adherent['nom'] ?? '') ?>" required>
+        </div>
+
+        <div>
+            <label for="prenom">Prenom :</label>
+            <input type="text" id="prenom" name="prenom" value="<?= e($adherent['prenom'] ?? '') ?>" required>
+        </div>
+
+        <div>
+            <label for="email">Email :</label>
+            <input type="email" id="email" name="email" value="<?= e($adherent['email'] ?? '') ?>" required>
+        </div>
+
+        <div>
+            <label for="telephone">Telephone :</label>
+            <input type="tel" id="telephone" name="telephone" value="<?= e($adherent['telephone'] ?? '') ?>" required>
+        </div>
+
+        <div>
+            <label for="adresse">Adresse :</label>
+            <textarea id="adresse" name="adresse"><?= e($adherent['adresse'] ?? '') ?></textarea>
+        </div>
+
+        <button type="submit">Enregistrer</button>
+        <a href="/adherents/<?= e($adherent['id']) ?>">Annuler</a>
+    </form>
+</body>
+</html>

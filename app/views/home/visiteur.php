@@ -1,25 +1,26 @@
-<div class="home-visitor">
-    <div class="hero">
-        <h1>Bibliothèque Municipale</h1>
-        <p class="hero-subtitle">Consultez notre catalogue et empruntez vos livres préférés</p>
-        <div class="hero-actions">
-            <a href="/connexion" class="btn btn-primary btn-lg">Se connecter</a>
-            <a href="/inscription" class="btn btn-secondary btn-lg">S'inscrire</a>
-        </div>
-    </div>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bibliotheque Municipale</title>
+</head>
+<body>
+    <h1>Bibliotheque Municipale</h1>
+    <p>Consultez notre catalogue et empruntez vos livres preferes</p>
 
-    <div class="features">
-        <div class="feature-card">
-            <h2>📚 Consulter le catalogue</h2>
-            <p>Parcourez notre collection de livres, recherchez par titre, auteur ou catégorie.</p>
-        </div>
-        <div class="feature-card">
-            <h2>� Emprunter des livres</h2>
-            <p>Connectez-vous pour emprunter des livres et suivre vos emprunts en cours.</p>
-        </div>
-        <div class="feature-card">
-            <h2>� Créer un compte</h2>
-            <p>Inscrivez-vous gratuitement pour accéder à tous les services de la bibliothèque.</p>
-        </div>
-    </div>
-</div>
+    <p>
+        <a href="/connexion">Se connecter</a>
+        <a href="/inscription">S'inscrire</a>
+    </p>
+
+    <h2>Consulter le catalogue</h2>
+    <p>Parcourez notre collection de livres, recherchez par titre, auteur ou categorie.</p>
+
+    <h2>Emprunter des livres</h2>
+    <p>Connectez-vous pour emprunter des livres et suivre vos emprunts en cours.</p>
+
+    <h2>Creer un compte</h2>
+    <p>Inscrivez-vous gratuitement pour acceder a tous les services de la bibliotheque.</p>
+</body>
+</html>

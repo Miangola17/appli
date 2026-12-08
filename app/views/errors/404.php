@@ -1,6 +1,14 @@
-<div class="error-page">
-    <h1 class="error-code">404</h1>
-    <h2 class="error-title">Page non trouvée</h2>
-    <p class="error-message">La page que vous recherchez n'existe pas ou a été déplacée.</p>
-    <a href="/" class="btn btn-primary">Retour à l'accueil</a>
-</div>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Erreur 404 - Bibliotheque</title>
+</head>
+<body>
+    <h1>404</h1>
+    <h2>Page non trouvee</h2>
+    <p>La page que vous recherchez n'existe pas ou a ete deplacee.</p>
+    <a href="/">Retour a l'accueil</a>
+</body>
+</html>

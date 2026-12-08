@@ -1,64 +1,58 @@
-<div class="page-header">
-    <div class="page-header__title">
-        <h1>Nouvel adhérent</h1>
-    </div>
-    <div class="page-header__actions">
-        <a href="/adherents" class="btn btn-secondary">Annuler</a>
-    </div>
-</div>
+<?php use app\core\Flash; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvel adherent - Bibliotheque</title>
+</head>
+<body>
+    <h1>Nouvel adherent</h1>
 
-<div class="page-content">
-    <div class="card">
-        <div class="card__body">
-            <form action="/adherents" method="POST">
-                <!-- TODO: Ajouter Csrf::field() -->
-                
-                <div class="form-group">
-                    <label for="numero_carte" class="form-label">Numéro de carte <span class="required">*</span></label>
-                    <input type="text" id="numero_carte" name="numero_carte" class="form-input" required>
-                    <!-- TODO: Validation serveur: unicité -->
-                </div>
+    <p><a href="/adherents">Retour a la liste</a></p>
 
-                <div class="form-group">
-                    <label for="nom" class="form-label">Nom <span class="required">*</span></label>
-                    <input type="text" id="nom" name="nom" class="form-input" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="prenom" class="form-label">Prénom <span class="required">*</span></label>
-                    <input type="text" id="prenom" name="prenom" class="form-input" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="email" class="form-label">Email <span class="required">*</span></label>
-                    <input type="email" id="email" name="email" class="form-input" required>
-                    <!-- TODO: Validation serveur: format email, unicité -->
-                </div>
-
-                <div class="form-group">
-                    <label for="telephone" class="form-label">Téléphone</label>
-                    <input type="tel" id="telephone" name="telephone" class="form-input">
-                </div>
-
-                <div class="form-group">
-                    <label for="adresse" class="form-label">Adresse</label>
-                    <textarea id="adresse" name="adresse" class="form-textarea" rows="3"></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="statut" class="form-label">Statut</label>
-                    <select id="statut" name="statut" class="form-select">
-                        <option value="actif" selected>Actif</option>
-                        <option value="inactif">Inactif</option>
-                        <option value="suspendu">Suspendu</option>
-                    </select>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Créer</button>
-                    <a href="/adherents" class="btn btn-secondary">Annuler</a>
-                </div>
-            </form>
+    <?php if (Flash::has('error')): ?>
+        <div style="color: red;">
+            <?= e(Flash::get('error')) ?>
         </div>
-    </div>
-</div>
+    <?php endif; ?>
+
+    <?php if (Flash::has('success')): ?>
+        <div style="color: green;">
+            <?= e(Flash::get('success')) ?>
+        </div>
+    <?php endif; ?>
+
+    <form action="/adherents" method="POST">
+        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+
+        <div>
+            <label for="nom">Nom :</label>
+            <input type="text" id="nom" name="nom" required>
+        </div>
+
+        <div>
+            <label for="prenom">Prenom :</label>
+            <input type="text" id="prenom" name="prenom" required>
+        </div>
+
+        <div>
+            <label for="email">Email :</label>
+            <input type="email" id="email" name="email" required>
+        </div>
+
+        <div>
+            <label for="telephone">Telephone :</label>
+            <input type="tel" id="telephone" name="telephone" required>
+        </div>
+
+        <div>
+            <label for="adresse">Adresse :</label>
+            <textarea id="adresse" name="adresse"></textarea>
+        </div>
+
+        <button type="submit">Creer</button>
+        <a href="/adherents">Annuler</a>
+    </form>
+</body>
+</html>

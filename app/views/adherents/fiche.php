@@ -1,126 +1,35 @@
-<div class="page-header">
-    <div class="page-header__title">
-        <h1>Adhérent</h1>
-    </div>
-    <div class="page-header__actions">
-        <a href="/adherents" class="btn btn-secondary">Retour</a>
-        <a href="/adherents/<?= e($id ?? '') ?>/modifier" class="btn btn-primary">Modifier</a>
-        <button onclick="confirmSuppression()" class="btn btn-danger">Supprimer</button>
-    </div>
-</div>
+<?php use app\core\Flash; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adherent - Bibliotheque</title>
+</head>
+<body>
+    <h1>Adherent</h1>
 
-<script>
-function confirmSuppression() {
-    if (confirm('Êtes-vous sûr de vouloir supprimer cet adhérent ?')) {
-        const form = document.createElement('form');
-        form.method = 'POST';
-        form.action = '/adherents/<?= e($id ?? '') ?>/supprimer';
-        document.body.appendChild(form);
-        form.submit();
-    }
-}
-</script>
+    <p><a href="/adherents">Retour a la liste</a></p>
 
-<div class="page-content">
-    <div class="card">
-        <div class="card__header">
-            <h2>Informations</h2>
+    <?php if (Flash::has('error')): ?>
+        <div style="color: red;">
+            <?= e(Flash::get('error')) ?>
         </div>
-        <div class="card__body">
-            <dl class="detail-list">
-                <dt>Numéro de carte</dt>
-                <dd><?= e($adherent['numero_carte'] ?? '') ?></dd>
-                <dt>Nom</dt>
-                <dd><?= e($adherent['nom'] ?? '') ?></dd>
-                <dt>Prénom</dt>
-                <dd><?= e($adherent['prenom'] ?? '') ?></dd>
-                <dt>Email</dt>
-                <dd><?= e($adherent['email'] ?? '') ?></dd>
-                <dt>Téléphone</dt>
-                <dd><?= e($adherent['telephone'] ?? '') ?></dd>
-                <dt>Adresse</dt>
-                <dd><?= e($adherent['adresse'] ?? '') ?></dd>
-                <dt>Date d'inscription</dt>
-                <dd><?= e($adherent['date_inscription'] ?? '') ?></dd>
-                <dt>Statut</dt>
-                <dd>Actif</dd>
-            </dl>
-        </div>
-    </div>
+    <?php endif; ?>
 
-    <div class="card">
-        <div class="card__header">
-            <h2>Emprunts en cours</h2>
-        </div>
-        <div class="card__body">
-            <div class="table-wrapper">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Livre</th>
-                            <th>Date d'emprunt</th>
-                            <th>Retour prévu</th>
-                            <th>Statut</th>
-                            <th>Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($empruntsEnCours ?? [])): ?>
-                            <tr>
-                                <td colspan="5" class="table-empty">Aucun emprunt en cours</td>
-                            </tr>
-                        <?php else: ?>
-                            <?php foreach ($empruntsEnCours as $emprunt): ?>
-                                <tr>
-                                    <td><?= e($emprunt['titre'] ?? '') ?></td>
-                                    <td><?= e($emprunt['date_emprunt'] ?? '') ?></td>
-                                    <td><?= e($emprunt['date_retour_prevue'] ?? '') ?></td>
-                                    <td><?= e($emprunt['statut'] ?? '') ?></td>
-                                    <td>
-                                        <a href="/emprunts/<?= e($emprunt['id']) ?>/retourner" class="btn btn-sm btn-primary">Retourner</a>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+    <h2>Informations</h2>
+    <p><strong>Nom :</strong> <?= e($adherent['nom'] ?? '') ?></p>
+    <p><strong>Prenom :</strong> <?= e($adherent['prenom'] ?? '') ?></p>
+    <p><strong>Email :</strong> <?= e($adherent['email'] ?? '') ?></p>
+    <p><strong>Telephone :</strong> <?= e($adherent['telephone'] ?? '') ?></p>
+    <p><strong>Adresse :</strong> <?= e($adherent['adresse'] ?? '') ?></p>
 
-    <div class="card">
-        <div class="card__header">
-            <h2>Historique des emprunts</h2>
-        </div>
-        <div class="card__body">
-            <div class="table-wrapper">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Livre</th>
-                            <th>Date d'emprunt</th>
-                            <th>Date de retour</th>
-                            <th>Statut</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if (empty($empruntsPasses ?? [])): ?>
-                            <tr>
-                                <td colspan="4" class="table-empty">Aucun emprunt dans l'historique</td>
-                            </tr>
-                        <?php else: ?>
-                            <?php foreach ($empruntsPasses as $emprunt): ?>
-                                <tr>
-                                    <td><?= e($emprunt['titre'] ?? '') ?></td>
-                                    <td><?= e($emprunt['date_emprunt'] ?? '') ?></td>
-                                    <td><?= e($emprunt['date_retour_effective'] ?? '') ?></td>
-                                    <td><?= e($emprunt['statut'] ?? '') ?></td>
-                                </tr>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
+    <p>
+        <a href="/adherents/<?= e($adherent['id']) ?>/modifier">Modifier</a>
+        <form action="/adherents/<?= e($adherent['id']) ?>/supprimer" method="POST" style="display: inline;">
+            <input type="hidden" name="_csrf_token" value="<?= Csrf::get() ?>">
+            <button type="submit" onclick="return confirm('Etes-vous sur de vouloir supprimer cet adherent ?')">Supprimer</button>
+        </form>
+    </p>
+</body>
+</html>

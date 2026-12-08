@@ -1,123 +1,102 @@
-<?php
-use app\core\Flash;
-?>
+<?php use app\core\Flash; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emprunts - Bibliotheque</title>
+</head>
+<body>
+    <h1>Emprunts</h1>
 
-<div class="page-header">
-    <div class="page-header__title">
-        <h1>Emprunts</h1>
-    </div>
-    <div class="page-header__actions">
-        <a href="/emprunts/nouveau" class="btn btn-primary">Nouvel emprunt</a>
-        <a href="/profil" class="btn btn-secondary">Profil</a>
-    </div>
-</div>
+    <p><a href="/emprunts/nouveau">Nouvel emprunt</a> | <a href="/profil">Profil</a> | <a href="/deconnexion">Deconnexion</a></p>
 
-<div class="page-content">
     <?php if (Flash::has('error')): ?>
-        <div class="flash flash-error">
+        <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>
 
     <?php if (Flash::has('success')): ?>
-        <div class="flash flash-success">
+        <div style="color: green;">
             <?= e(Flash::get('success')) ?>
         </div>
     <?php endif; ?>
-    
-    <!-- Recherche et filtres -->
-    <div class="card">
-        <div class="card__body">
-            <form method="GET" action="/emprunts" class="form-inline">
-                <div class="form-group">
-                    <label for="search" class="form-label">Recherche :</label>
-                    <input type="text" id="search" name="search" value="<?= e($search) ?>" placeholder="Adhérent ou titre" class="form-input">
-                </div>
 
-                <div class="form-group">
-                    <label for="statut" class="form-label">Statut :</label>
-                    <select id="statut" name="statut" class="form-input">
-                        <option value="">Tous</option>
-                        <option value="en_cours" <?= $statut === 'en_cours' ? 'selected' : '' ?>>En cours</option>
-                        <option value="rendu" <?= $statut === 'rendu' ? 'selected' : '' ?>>Rendu</option>
-                        <option value="annule" <?= $statut === 'annule' ? 'selected' : '' ?>>Annulé</option>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label class="form-label">
-                        <input type="checkbox" name="en_retard" value="1" <?= $en_retard === '1' ? 'checked' : '' ?>>
-                        En retard uniquement
-                    </label>
-                </div>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">Filtrer</button>
-                    <a href="/emprunts" class="btn btn-secondary">Réinitialiser</a>
-                </div>
-            </form>
+    <form method="GET" action="/emprunts">
+        <div>
+            <label for="search">Recherche :</label>
+            <input type="text" id="search" name="search" value="<?= e($search ?? '') ?>">
         </div>
-    </div>
+        <div>
+            <label for="status">Statut :</label>
+            <select id="status" name="status">
+                <option value="">Tous</option>
+                <option value="en_cours" <?= ($status ?? '') === 'en_cours' ? 'selected' : '' ?>>En cours</option>
+                <option value="termine" <?= ($status ?? '') === 'termine' ? 'selected' : '' ?>>Termine</option>
+            </select>
+        </div>
+        <div>
+            <label>
+                <input type="checkbox" name="overdue" value="1" <?= ($overdue ?? '') === '1' ? 'checked' : '' ?>>
+                En retard uniquement
+            </label>
+        </div>
+        <button type="submit">Filtrer</button>
+        <a href="/emprunts">Reinitialiser</a>
+    </form>
 
-    <!-- Liste des emprunts -->
-    <div class="card">
-        <div class="card__body">
-            <table class="table">
-                <thead>
+    <?php if (empty($emprunts ?? [])): ?>
+        <p>Aucun emprunt trouve.</p>
+    <?php else: ?>
+        <table border="1" cellpadding="5" cellspacing="0">
+            <thead>
+                <tr>
+                    <th>Adherent</th>
+                    <th>Livre</th>
+                    <th>Date emprunt</th>
+                    <th>Retour prevu</th>
+                    <th>Statut</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($emprunts as $emprunt): ?>
                     <tr>
-                        <th>ID</th>
-                        <th>Adhérent</th>
-                        <th>Livres</th>
-                        <th>Date emprunt</th>
-                        <th>Retour prévu</th>
-                        <th>Statut</th>
-                        <th>Bibliothécaire</th>
-                        <th>Actions</th>
+                        <td><?= e($emprunt['adherent_nom'] ?? '') ?> <?= e($emprunt['adherent_prenom'] ?? '') ?></td>
+                        <td><?= e($emprunt['livre_titre'] ?? '') ?></td>
+                        <td><?= e($emprunt['date_emprunt'] ?? '') ?></td>
+                        <td><?= e($emprunt['date_retour_prevue'] ?? '') ?></td>
+                        <td><?= $emprunt['date_retour'] ? 'Rendu' : 'En cours' ?></td>
+                        <td>
+                            <a href="/emprunts/<?= e($emprunt['id']) ?>">Voir</a>
+                            <?php if (!$emprunt['date_retour']): ?>
+                                <form action="/emprunts/<?= e($emprunt['id']) ?>/retour" method="POST" style="display: inline;">
+                                    <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+                                    <button type="submit">Retour</button>
+                                </form>
+                                <form action="/emprunts/<?= e($emprunt['id']) ?>/annuler" method="POST" style="display: inline;">
+                                    <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+                                    <button type="submit">Annuler</button>
+                                </form>
+                            <?php endif; ?>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($emprunts as $emprunt): ?>
-                        <tr class="<?= $emprunt['en_retard'] ? 'table-row--warning' : '' ?>">
-                            <td><?= $emprunt['id'] ?></td>
-                            <td><?= e($emprunt['adherent_nom']) ?> <?= e($emprunt['adherent_prenom']) ?></td>
-                            <td><?= e($emprunt['livres']) ?></td>
-                            <td><?= $emprunt['date_emprunt'] ?></td>
-                            <td><?= $emprunt['date_retour_prevue'] ?></td>
-                            <td>
-                                <?= $emprunt['statut'] === 'en_cours' ? 'En cours' : ($emprunt['statut'] === 'rendu' ? 'Rendu' : 'Annulé') ?>
-                                <?php if ($emprunt['en_retard']): ?> (En retard)<?php endif; ?>
-                            </td>
-                            <td><?= e($emprunt['bibliothecaire_nom'] ?? '-') ?></td>
-                            <td>
-                                <a href="/emprunts/<?= $emprunt['id'] ?>" class="btn btn-sm btn-secondary">Voir</a>
-                                <?php if ($emprunt['statut'] === 'en_cours'): ?>
-                                    <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/retour" class="form-inline">
-                                        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?? '' ?>">
-                                        <button type="submit" class="btn btn-sm btn-success">Retour</button>
-                                    </form>
-                                    <form method="POST" action="/emprunts/<?= $emprunt['id'] ?>/annuler" class="form-inline">
-                                        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?? '' ?>">
-                                        <button type="submit" class="btn btn-sm btn-danger">Annuler</button>
-                                    </form>
-                                <?php endif; ?>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    </div>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
 
-    <!-- Pagination -->
-    <?php if ($totalPages > 1): ?>
-        <div class="pagination">
-            <p>Page <?= $page ?> sur <?= $totalPages ?> (<?= $total ?> emprunts)</p>
-            <?php if ($page > 1): ?>
-                <a href="/emprunts?page=<?= $page - 1 ?>&search=<?= e($search) ?>&statut=<?= e($statut) ?>&en_retard=<?= e($en_retard) ?>" class="btn btn-secondary">Précédent</a>
-            <?php endif; ?>
-            <?php if ($page < $totalPages): ?>
-                <a href="/emprunts?page=<?= $page + 1 ?>&search=<?= e($search) ?>&statut=<?= e($statut) ?>&en_retard=<?= e($en_retard) ?>" class="btn btn-secondary">Suivant</a>
-            <?php endif; ?>
-        </div>
+        <?php if ($totalPages > 1): ?>
+            <p>
+                Page <?= $page ?> sur <?= $totalPages ?>
+                <?php if ($page > 1): ?>
+                    <a href="/emprunts?page=<?= $page - 1 ?>&search=<?= e($search ?? '') ?>&status=<?= e($status ?? '') ?>&overdue=<?= e($overdue ?? '') ?>">Precedent</a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                    <a href="/emprunts?page=<?= $page + 1 ?>&search=<?= e($search ?? '') ?>&status=<?= e($status ?? '') ?>&overdue=<?= e($overdue ?? '') ?>">Suivant</a>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
     <?php endif; ?>
-</div>
+</body>
+</html>

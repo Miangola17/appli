@@ -9,7 +9,7 @@
     <h1>Modifier le rôle de <?= e($user['nom']) ?></h1>
     
     <?php if (Flash::has('error')): ?>
-        <div class="alert alert-error">
+        <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>

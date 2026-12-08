@@ -1,3 +1,4 @@
+<?php use app\core\Flash; ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -7,35 +8,32 @@
 </head>
 <body>
     <h1>Mot de passe oublie</h1>
-    
+
     <?php if (Flash::has('error')): ?>
-        <div class="alert alert-error">
+        <div style="color: red;">
             <?= e(Flash::get('error')) ?>
         </div>
     <?php endif; ?>
-    
+
     <?php if (Flash::has('success')): ?>
-        <div class="alert alert-success">
+        <div style="color: green;">
             <?= e(Flash::get('success')) ?>
         </div>
     <?php endif; ?>
-    
+
     <p>Entrez votre adresse email pour recevoir un lien de reinitialisation.</p>
-    
+
     <form method="POST" action="/mot-de-passe-oublie">
-        <?= Csrf::field() ?>
-        
-        <div class="form-group">
+        <input type="hidden" name="_csrf_token" value="<?= $csrf_token ?>">
+
+        <div>
             <label for="email">Email :</label>
-            <input type="email" id="email" name="email" value="<?= e($old['email'] ?? '') ?>" required>
-            <?php if (isset($errors['email'])): ?>
-                <div class="error"><?= e($errors['email']) ?></div>
-            <?php endif; ?>
+            <input type="email" id="email" name="email" required>
         </div>
-        
+
         <button type="submit">Envoyer le lien</button>
     </form>
-    
+
     <p><a href="/connexion">Retour a la connexion</a></p>
 </body>
 </html>

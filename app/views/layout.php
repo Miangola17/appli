@@ -66,55 +66,40 @@ if (!function_exists('e')) {
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title><?= e($title) ?> - Gestion de bibliothèque</title>
-	<link rel="stylesheet" href="/assets/css/app.css">
+	<title><?= e($title) ?> - Gestion de bibliotheque</title>
 </head>
 <body>
-	<div class="site-layout">
-		<header class="site-header">
-			<div class="site-header__inner">
-				<a class="brand" href="/">
-					<span class="brand__mark" aria-hidden="true">B</span>
-					<span class="brand__text">
-						<strong>Bibliothèque</strong>
-						<span>Espace de gestion</span>
-					</span>
-				</a>
-				<nav aria-label="Menu principal">
-					<ul class="main-menu">
-						<?php foreach($menuItems as $item) {
-							$isActive = strpos($currentUrl, $item['url']) === 0;
-						?>
-							<li><a href="<?= e($item['url']) ?>" class="<?= $isActive ? 'active' : '' ?>"><?= e($item['label']) ?></a></li>
-						<?php } ?>
-					</ul>
-				</nav>
-			</div>
-		</header>
+	<h1>Bibliotheque</h1>
 
-		<?php if($flashMessages) { ?>
-			<div class="page-container flash-list">
-				<?php foreach($flashMessages as $flash) {
-					$type = in_array($flash['type'], [ 'success', 'error', 'warning', 'info' ], true)
-						? $flash['type']
-						: 'info';
-				?>
-					<div class="flash flash-<?= e($type) ?>" role="status">
-						<?= e($flash['message']) ?>
-					</div>
-				<?php } ?>
+	<nav>
+		<ul>
+			<?php foreach($menuItems as $item) {
+				$isActive = strpos($currentUrl, $item['url']) === 0;
+			?>
+				<li><a href="<?= e($item['url']) ?>"><?= e($item['label']) ?></a></li>
+			<?php } ?>
+		</ul>
+	</nav>
+
+	<?php if($flashMessages) { ?>
+		<?php foreach($flashMessages as $flash) {
+			$type = in_array($flash['type'], [ 'success', 'error', 'warning', 'info' ], true)
+				? $flash['type']
+				: 'info';
+			$color = $type === 'success' ? 'green' : ($type === 'error' ? 'red' : 'blue');
+		?>
+			<div style="color: <?= $color ?>;">
+				<?= e($flash['message']) ?>
 			</div>
 		<?php } ?>
+	<?php } ?>
 
-		<main class="page-container page-main">
-			<?php $app->render($contentView, $contentData ?? []); ?>
-		</main>
+	<main>
+		<?php $app->render($contentView, $contentData ?? []); ?>
+	</main>
 
-		<footer class="site-footer">
-			<div class="page-container">
-				<p>&copy; <?= date('Y') ?> Bibliothèque</p>
-			</div>
-		</footer>
-	</div>
+	<footer>
+		<p>&copy; <?= date('Y') ?> Bibliotheque</p>
+	</footer>
 </body>
 </html>

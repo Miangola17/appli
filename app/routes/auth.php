@@ -10,9 +10,9 @@ use flight\net\Router;
 $authController = new AuthController($app);
 
 // Routes d'authentification (publiques)
-$router->get('/inscription', [$authController, 'register']);
+$router->get('/inscription', [$authController, 'showRegister']);
 $router->post('/inscription', [$authController, 'handleRegister']);
-$router->get('/connexion', [$authController, 'login']);
+$router->get('/connexion', [$authController, 'showLogin']);
 $router->post('/connexion', [$authController, 'handleLogin']);
 
 // Routes protegees (necessitent d'etre connecte)
@@ -22,10 +22,10 @@ $router->group('', function() use ($router, $authController) {
 }, [ AuthMiddleware::class ]);
 
 // Routes mot de passe oublie
-$router->get('/mot-de-passe-oublie', [$authController, 'forgotPassword']);
+$router->get('/mot-de-passe-oublie', [$authController, 'showForgotPassword']);
 $router->post('/mot-de-passe-oublie', [$authController, 'handleForgotPassword']);
-$router->get('/reinitialisation-mot-de-passe', [$authController, 'resetPassword']);
-$router->post('/reinitialisation-mot-de-passe', [$authController, 'handleResetPassword']);
+$router->get('/reinitialiser-mot-de-passe/@token', [$authController, 'showResetPassword']);
+$router->post('/reinitialiser-mot-de-passe/@token', [$authController, 'handleResetPassword']);
 
 // Route verification email
-$router->get('/verification-email', [$authController, 'verifyEmail']);
+$router->get('/verifier-email/@token', [$authController, 'verifyEmail']);

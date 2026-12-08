@@ -1,71 +1,77 @@
-<div class="page-header">
-    <div class="page-header__title">
-        <h1>Adhérents</h1>
-    </div>
-    <div class="page-header__actions">
-        <a href="/adherents/nouveau" class="btn btn-primary">Nouvel adhérent</a>
-    </div>
-</div>
+<?php use app\core\Flash; ?>
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adherents - Bibliotheque</title>
+</head>
+<body>
+    <h1>Adherents</h1>
 
-<div class="page-content">
-    <!-- Filtres et recherche -->
-    <div class="filters">
-        <form action="/adherents" method="GET" class="filters-form">
-            <div class="filters-form__group">
-                <label for="search" class="filters-form__label">Recherche</label>
-                <input type="text" id="search" name="search" class="filters-form__input" placeholder="Nom, numéro de carte..." value="<?= e($_GET['search'] ?? '') ?>">
-            </div>
-            <div class="filters-form__group">
-                <label for="avec_emprunt" class="filters-form__label">Emprunts en cours</label>
-                <select id="avec_emprunt" name="avec_emprunt" class="filters-form__select">
-                    <option value="">Tous</option>
-                    <option value="1" <?= (isset($_GET['avec_emprunt']) && $_GET['avec_emprunt'] === '1') ? 'selected' : '' ?>>Avec emprunts en cours</option>
-                    <option value="0" <?= (isset($_GET['avec_emprunt']) && $_GET['avec_emprunt'] === '0') ? 'selected' : '' ?>>Sans emprunts</option>
-                </select>
-            </div>
-            <div class="filters-form__actions">
-                <button type="submit" class="btn btn-primary">Filtrer</button>
-                <a href="/adherents" class="btn btn-secondary">Réinitialiser</a>
-            </div>
-        </form>
-    </div>
+    <p><a href="/adherents/nouveau">Nouvel adherent</a></p>
 
-    <!-- Tableau avec pagination et tri -->
-    <div class="table-wrapper">
-        <table class="table">
+    <?php if (Flash::has('error')): ?>
+        <div style="color: red;">
+            <?= e(Flash::get('error')) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (Flash::has('success')): ?>
+        <div style="color: green;">
+            <?= e(Flash::get('success')) ?>
+        </div>
+    <?php endif; ?>
+
+    <form action="/adherents" method="GET">
+        <div>
+            <label for="search">Recherche :</label>
+            <input type="text" id="search" name="search" value="<?= e($search ?? '') ?>">
+        </div>
+        <button type="submit">Filtrer</button>
+        <a href="/adherents">Reinitialiser</a>
+    </form>
+
+    <?php if (empty($adherents ?? [])): ?>
+        <p>Aucun adherent trouve.</p>
+    <?php else: ?>
+        <table border="1" cellpadding="5" cellspacing="0">
             <thead>
                 <tr>
-                    <th><a href="?sort=nom&order=<?= (($_GET['sort'] ?? '') === 'nom' && ($_GET['order'] ?? 'asc') === 'asc') ? 'desc' : 'asc' ?>">Nom <?= (($_GET['sort'] ?? '') === 'nom') ? (($_GET['order'] ?? 'asc') === 'asc' ? '↑' : '↓') : '' ?></a></th>
-                    <th><a href="?sort=numero_carte&order=<?= (($_GET['sort'] ?? '') === 'numero_carte' && ($_GET['order'] ?? 'asc') === 'asc') ? 'desc' : 'asc' ?>">Numéro de carte <?= (($_GET['sort'] ?? '') === 'numero_carte') ? (($_GET['order'] ?? 'asc') === 'asc' ? '↑' : '↓') : '' ?></a></th>
+                    <th>Nom</th>
+                    <th>Prenom</th>
                     <th>Email</th>
-                    <th>Téléphone</th>
-                    <th>Statut</th>
+                    <th>Telephone</th>
                     <th>Actions</th>
                 </tr>
             </thead>
             <tbody>
-                <?php if (empty($adherents ?? [])): ?>
+                <?php foreach ($adherents as $adherent): ?>
                     <tr>
-                        <td colspan="6" class="table-empty">Aucun adhérent trouvé</td>
+                        <td><?= e($adherent['nom'] ?? '') ?></td>
+                        <td><?= e($adherent['prenom'] ?? '') ?></td>
+                        <td><?= e($adherent['email'] ?? '') ?></td>
+                        <td><?= e($adherent['telephone'] ?? '') ?></td>
+                        <td>
+                            <a href="/adherents/<?= e($adherent['id']) ?>">Voir</a>
+                            <a href="/adherents/<?= e($adherent['id']) ?>/modifier">Modifier</a>
+                        </td>
                     </tr>
-                <?php else: ?>
-                    <?php foreach ($adherents as $adherent): ?>
-                        <tr>
-                            <td><?= e($adherent['nom'] ?? '') ?> <?= e($adherent['prenom'] ?? '') ?></td>
-                            <td><?= e($adherent['numero_carte'] ?? '') ?></td>
-                            <td><?= e($adherent['email'] ?? '') ?></td>
-                            <td><?= e($adherent['telephone'] ?? '') ?></td>
-                            <td>Actif</td>
-                            <td>
-                                <a href="/adherents/<?= e($adherent['id']) ?>" class="btn btn-sm btn-secondary">Voir</a>
-                                <a href="/adherents/<?= e($adherent['id']) ?>/modifier" class="btn btn-sm btn-primary">Modifier</a>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                <?php endif; ?>
+                <?php endforeach; ?>
             </tbody>
         </table>
-    </div>
 
-    <!-- TODO: Ajouter pagination -->
-</div>
+        <?php if ($totalPages > 1): ?>
+            <p>
+                Page <?= $page ?> sur <?= $totalPages ?>
+                <?php if ($page > 1): ?>
+                    <a href="/adherents?page=<?= $page - 1 ?>&search=<?= e($search ?? '') ?>">Precedent</a>
+                <?php endif; ?>
+                <?php if ($page < $totalPages): ?>
+                    <a href="/adherents?page=<?= $page + 1 ?>&search=<?= e($search ?? '') ?>">Suivant</a>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
+    <?php endif; ?>
+</body>
+</html>

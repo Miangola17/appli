@@ -11,12 +11,11 @@ use flight\net\Router;
 $empruntController = new EmpruntController($app);
 
 // Routes emprunts (necessitent d'etre connecte)
-// Les roles autorises : administrateur, gestionnaire, bibliothecaire (utilisateur)
 $router->group('/emprunts', function() use ($router, $empruntController) {
     $router->get('/', [$empruntController, 'index']);
     $router->get('/nouveau', [$empruntController, 'create']);
-    $router->get('/@id', [$empruntController, 'show']);
+    $router->get('/@id:[0-9]+', [$empruntController, 'show']);
     $router->post('/', [$empruntController, 'store']);
-    $router->post('/@id/retour', [$empruntController, 'return']);
-    $router->post('/@id/annuler', [$empruntController, 'cancel']);
-}, [ AuthMiddleware::class, new RoleMiddleware(['administrateur', 'gestionnaire', 'utilisateur']) ]);
+    $router->post('/@id:[0-9]+/retour', [$empruntController, 'return']);
+    $router->post('/@id:[0-9]+/annuler', [$empruntController, 'cancel']);
+}, [ AuthMiddleware::class ]);
