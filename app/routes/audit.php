@@ -13,4 +13,4 @@ $auditLogController = new AuditLogController($app);
 // Routes journal des actions (admin uniquement)
 $router->group('/journal', function() use ($router, $auditLogController) {
     $router->get('/', [$auditLogController, 'index']);
-}, [ AuthMiddleware::class, RoleMiddleware::class . ':administrateur' ]);
+}, [ AuthMiddleware::class, new RoleMiddleware(['administrateur']) ]);
