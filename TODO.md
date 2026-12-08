@@ -228,12 +228,12 @@ Pieges a eviter :
 - [ ok] [S] Appeler `AuditLog::log()` sur creation, modification, suppression
 
 ### 4.3 Categories et livres (N2) - besoins 4, 5, 6, 7
-- [ ] [S] Categories : liste, fiche (livres de la categorie), formulaire, suppression refusee si elle contient des livres
-- [ ] [S] Livres : liste avec tri, recherche (titre, auteur, ISBN), filtres (categorie, disponible)
-- [ ] [S] Fiche livre : categorie, exemplaires disponibles, emprunts en cours
-- [ ] [S] Formulaire livre (ISBN, annee, nb exemplaires controles cote serveur)
-- [ ] [S] Suppression logique avec confirmation (l'historique des emprunts reste lisible)
-- [ ] [S] Appeler `AuditLog::log()` sur chaque action
+- [ ok] [S] Categories : liste, fiche (livres de la categorie), formulaire, suppression refusee si elle contient des livres
+- [ ok] [S] Livres : liste avec tri, recherche (titre, auteur, ISBN), filtres (categorie, disponible)
+- [ ok] [S] Fiche livre : categorie, exemplaires disponibles, emprunts en cours
+- [ ok] [S] Formulaire livre (ISBN, annee, nb exemplaires controles cote serveur)
+- [ ok] [S] Suppression logique avec confirmation (l'historique des emprunts reste lisible)
+- [ ok] [S] Appeler `AuditLog::log()` sur chaque action
 
 ### 4.4 Tableau de bord - besoin 8 (N2)
 - [ ] [S] 3 a 5 indicateurs justifies : emprunts en cours, emprunts en retard, livres disponibles / total, nouveaux adherents sur la periode
