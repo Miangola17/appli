@@ -47,6 +47,11 @@ return [
 
     // Pages pour les gestionnaires
     [
+        'label' => 'Tableau de bord',
+        'url' => '/tableau-de-bord',
+        'role' => 'gestionnaire',
+    ],
+    [
         'label' => 'Adhérents',
         'url' => '/adherents',
         'role' => 'gestionnaire',

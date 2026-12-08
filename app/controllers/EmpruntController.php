@@ -78,7 +78,7 @@ class EmpruntController
         }
 
         // Compter le total
-        $countSql = "SELECT COUNT(*) as count FROM emprunts e
+        $countSql = "SELECT COUNT(DISTINCT e.id) as count FROM emprunts e
                      JOIN adherents a ON e.adherent_id = a.id
                      JOIN lignes_emprunt le ON e.id = le.emprunt_id
                      JOIN livres l ON le.livre_id = l.id
