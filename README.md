@@ -44,10 +44,10 @@ Mot de passe commun : **`password123`**
 
 | Rôle | E-mail |
 |---|---|
-| Administrateur | admin@bibliotheque.mg |
-| Gestionnaire | gestionnaire@bibliotheque.mg |
-| Bibliothécaire (utilisateur) | bibliothecaire@bibliotheque.mg |
-| Bibliothécaire (2e, pour tester la propriété des emprunts) | lova@bibliotheque.mg |
+| Administrateur | admin@gmail.com |
+| Gestionnaire | gestionnaire@gmail.com |
+| Bibliothécaire (utilisateur) | bibliothecaire@gmail.com |
+| Utilisateur (test) | utilisateur@gmail.com |
 
 Données : 9 catégories, 57 livres, 40 adhérents, 112 emprunts sur 12 mois (en cours, en retard, rendus, annulés), 1 à 3 livres par emprunt.
 Les e-mails (vérification d'adresse, mot de passe oublié) sont écrits dans `log/emails.log` en développement.

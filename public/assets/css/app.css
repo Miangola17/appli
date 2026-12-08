@@ -377,13 +377,15 @@ html[data-theme="sombre"] .pager__link.is-current { color: #0c1412; }
 
 /* ---------- Accueil visiteur, connexion ---------- */
 .hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--s7); align-items: center; padding: var(--s7) 0; }
-.hero h1 { font-size: 2.25rem; margin-bottom: var(--s4); }
-.lead { font-size: 1.125rem; color: var(--c-muted); }
+.hero h1 { font-size: 2.5rem; margin-bottom: var(--s4); background: linear-gradient(135deg, var(--c-primary) 0%, var(--c-primary-hover) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.lead { font-size: 1.125rem; color: var(--c-muted); line-height: 1.7; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s5); }
-.hero__features { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s3); }
-.hero__features li { display: flex; gap: var(--s4); padding: var(--s4); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); }
-.hero__features li > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--c-primary-soft); color: var(--c-primary); font-size: 1.25rem; flex: none; }
-.hero__features p { margin: 0; color: var(--c-muted); font-size: .9375rem; }
+.hero__features { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+.hero__features li { display: flex; gap: var(--s4); padding: var(--s5); background: var(--c-surface); border: 1px solid var(--c-border); border-radius: var(--radius); transition: all .3s ease; box-shadow: var(--shadow); }
+.hero__features li:hover { transform: translateY(-4px); border-color: var(--c-primary); box-shadow: 0 8px 24px rgb(23 89 74 / 12%); }
+.hero__features li > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 12px; background: linear-gradient(135deg, var(--c-primary-soft) 0%, var(--c-primary) 100%); color: #fff; font-size: 1.5rem; flex: none; box-shadow: 0 4px 12px rgb(23 89 74 / 20%); }
+.hero__features strong { font-size: 1.0625rem; color: var(--c-text); margin-bottom: 4px; display: block; }
+.hero__features p { margin: 0; color: var(--c-muted); font-size: .9375rem; line-height: 1.5; }
 .auth { display: grid; place-items: center; padding: var(--s6) 0; }
 .auth__card { width: 100%; max-width: 440px; padding: var(--s6); }
 .auth__alt { text-align: center; margin: var(--s5) 0 0; color: var(--c-muted); }

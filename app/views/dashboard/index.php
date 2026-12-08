@@ -23,7 +23,6 @@ $q = fn (array $p) => '?' . http_build_query($p);
 <div class="page-head">
     <div>
         <h1>Tableau de bord</h1>
-        <p class="page-head__sub">Calculé le <?= e($calculeLe) ?>. Activité du <?= date_fr($du) ?> au <?= date_fr($au) ?>.</p>
     </div>
     <div class="page-head__actions">
         <a class="btn btn--primary" href="/emprunts/nouveau">＋ Nouvel emprunt</a>

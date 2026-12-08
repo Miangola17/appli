@@ -13,5 +13,5 @@ $router->get('/', function () {
         Flight::redirect(Auth::homeUrl(), 303);
         return;
     }
-    View::page('home/visiteur', ['title' => 'Accueil']);
+    Flight::redirect('/connexion', 303);
 });

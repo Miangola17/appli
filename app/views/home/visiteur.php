@@ -8,9 +8,4 @@
             <a href="/inscription" class="btn btn--secondary btn--large">Créer un compte</a>
         </div>
     </div>
-    <ul class="hero__features">
-        <li><span aria-hidden="true">⇄</span><div><strong>Guichet</strong><p>Emprunts de plusieurs livres, retours partiels, alertes de retard.</p></div></li>
-        <li><span aria-hidden="true">▤</span><div><strong>Catalogue</strong><p>Livres et catégories, exemplaires disponibles en temps réel.</p></div></li>
-        <li><span aria-hidden="true">▦</span><div><strong>Pilotage</strong><p>Tableau de bord : activité, retards et stock sur la période choisie.</p></div></li>
-    </ul>
 </section>
