@@ -131,8 +131,13 @@ class AuthController
      */
     public function login(): void
     {
-        $this->app->render('auth/login', [
-            'csrf_token' => Csrf::get()
+        $this->app->render('layout', [
+            'title' => 'Connexion',
+            'contentView' => 'auth/login',
+            'contentData' => [
+                'csrf_token' => Csrf::get()
+            ],
+            'flashMessages' => \app\core\Flash::get()
         ]);
     }
 
@@ -157,10 +162,15 @@ class AuthController
 
         if ($validator->fails()) {
             Flash::error('Veuillez remplir tous les champs.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'errors' => $validator->errors(),
-                'old' => ['email' => $email]
+            $this->app->render('layout', [
+                'title' => 'Connexion',
+                'contentView' => 'auth/login',
+                'contentData' => [
+                    'csrf_token' => Csrf::get(),
+                    'errors' => $validator->errors(),
+                    'old' => ['email' => $email]
+                ],
+                'flashMessages' => \app\core\Flash::get()
             ]);
             return;
         }
@@ -176,9 +186,14 @@ class AuthController
 
         if ($recentAttempts['count'] >= $this->maxLoginAttempts) {
             Flash::error('Trop de tentatives de connexion. Veuillez reessayer dans 15 minutes.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
+            $this->app->render('layout', [
+                'title' => 'Connexion',
+                'contentView' => 'auth/login',
+                'contentData' => [
+                    'csrf_token' => Csrf::get(),
+                    'old' => ['email' => $email]
+                ],
+                'flashMessages' => \app\core\Flash::get()
             ]);
             return;
         }
@@ -197,9 +212,14 @@ class AuthController
             $stmt->execute([$email, $ip, date('Y-m-d H:i:s')]);
 
             Flash::error('Email ou mot de passe incorrect.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
+            $this->app->render('layout', [
+                'title' => 'Connexion',
+                'contentView' => 'auth/login',
+                'contentData' => [
+                    'csrf_token' => Csrf::get(),
+                    'old' => ['email' => $email]
+                ],
+                'flashMessages' => \app\core\Flash::get()
             ]);
             return;
         }
@@ -207,9 +227,14 @@ class AuthController
         // Verifier si le compte est actif
         if (!$user['actif']) {
             Flash::error('Votre compte a ete desactive.');
-            $this->app->render('auth/login', [
-                'csrf_token' => Csrf::get(),
-                'old' => ['email' => $email]
+            $this->app->render('layout', [
+                'title' => 'Connexion',
+                'contentView' => 'auth/login',
+                'contentData' => [
+                    'csrf_token' => Csrf::get(),
+                    'old' => ['email' => $email]
+                ],
+                'flashMessages' => \app\core\Flash::get()
             ]);
             return;
         }
@@ -230,10 +255,12 @@ class AuthController
         Flash::success('Bienvenue, ' . htmlspecialchars($user['nom']) . ' !');
 
         // Redirection selon le role
-        if ($user['role'] === 'administrateur') {
-            $this->app->redirect('/admin/utilisateurs');
-        } else {
+        if ($user['role'] === 'administrateur' || $user['role'] === 'gestionnaire') {
+            $this->app->redirect('/tableau-de-bord');
+        } elseif ($user['role'] === 'utilisateur') {
             $this->app->redirect('/emprunts');
+        } else {
+            $this->app->redirect('/');
         }
     }
 

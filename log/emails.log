@@ -12,3 +12,17 @@ Ce lien expire dans 24 heures.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-07 18:02:29] TO: asdf@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=873a162478cd4ffd346abb47288ec0c7b88c0addcefa9bcdd05fd99a655f5249
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque
