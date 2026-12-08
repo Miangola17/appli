@@ -47,7 +47,6 @@ $router->get('/', function() use ($app) {
         }
     }
 });
-
 // Routes pour les adhérents
 $router->group('/adherents', function() use ($router, $app) {
     $router->get('/', function() use ($app) {
@@ -57,6 +56,8 @@ $router->group('/adherents', function() use ($router, $app) {
         $avecEmprunt = $_GET['avec_emprunt'] ?? '';
         $sort = $_GET['sort'] ?? 'nom';
         $order = $_GET['order'] ?? 'asc';
+        $inscritDepuis = $_GET['inscrit_depuis'] ?? '';
+        $inscritAvant = $_GET['inscrit_avant'] ?? '';
 
         $query = "SELECT * FROM adherents WHERE deleted_at IS NULL";
         $params = [];
@@ -74,6 +75,21 @@ $router->group('/adherents', function() use ($router, $app) {
             $query .= " AND id NOT IN (SELECT DISTINCT adherent_id FROM emprunts WHERE statut = 'en_cours' AND deleted_at IS NULL)";
         }
 
+        if (
+            is_string($inscritDepuis)
+            && is_string($inscritAvant)
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/', $inscritDepuis) === 1
+            && preg_match('/^\d{4}-\d{2}-\d{2}$/', $inscritAvant) === 1
+            && $inscritDepuis < $inscritAvant
+        ) {
+            $query .= ' AND date_inscription >= ? AND date_inscription < ?';
+            $params[] = $inscritDepuis;
+            $params[] = $inscritAvant;
+        } else {
+            $inscritDepuis = '';
+            $inscritAvant = '';
+        }
+
         $allowedSorts = ['nom', 'prenom', 'numero_carte', 'email'];
         if (!in_array($sort, $allowedSorts)) {
             $sort = 'nom';
@@ -85,7 +101,11 @@ $router->group('/adherents', function() use ($router, $app) {
         $app->render('layout', [
             'title' => 'Adhérents',
             'contentView' => 'adherents/liste',
-            'contentData' => ['adherents' => $adherents],
+            'contentData' => [
+                'adherents' => $adherents,
+                'inscritDepuis' => $inscritDepuis,
+                'inscritAvant' => $inscritAvant
+            ],
             'flashMessages' => \app\core\Flash::get()
         ]);
     });
@@ -293,14 +313,4 @@ $router->group('/adherents', function() use ($router, $app) {
             $app->redirect('/adherents/' . $id);
         }
     });
-});
-
-// Route pour le tableau de bord
-$router->get('/tableau-de-bord', function() use ($app) {
-    $app->render('layout', [
-        'title' => 'Tableau de bord',
-        'contentView' => 'dashboard/index',
-        'contentData' => [],
-        'flashMessages' => \app\core\Flash::get()
-    ]);
 });

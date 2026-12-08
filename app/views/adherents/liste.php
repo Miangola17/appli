@@ -8,9 +8,19 @@
 </div>
 
 <div class="page-content">
+    <?php if (!empty($inscritDepuis) && !empty($inscritAvant)): ?>
+        <p class="flash flash-info">
+            Adhérents inscrits du <?= e($inscritDepuis) ?> au <?= e((new DateTimeImmutable($inscritAvant))->modify('-1 day')->format('Y-m-d')) ?>.
+        </p>
+    <?php endif; ?>
+
     <!-- Filtres et recherche -->
     <div class="filters">
         <form action="/adherents" method="GET" class="filters-form">
+            <?php if (!empty($inscritDepuis) && !empty($inscritAvant)): ?>
+                <input type="hidden" name="inscrit_depuis" value="<?= e($inscritDepuis) ?>">
+                <input type="hidden" name="inscrit_avant" value="<?= e($inscritAvant) ?>">
+            <?php endif; ?>
             <div class="filters-form__group">
                 <label for="search" class="filters-form__label">Recherche</label>
                 <input type="text" id="search" name="search" class="filters-form__input" placeholder="Nom, numéro de carte..." value="<?= e($_GET['search'] ?? '') ?>">

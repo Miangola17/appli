@@ -236,18 +236,18 @@ Pieges a eviter :
 - [ ok] [S] Appeler `AuditLog::log()` sur chaque action
 
 ### 4.4 Tableau de bord - besoin 8 (N2)
-- [ ] [S] 3 a 5 indicateurs justifies : emprunts en cours, emprunts en retard, livres disponibles / total, nouveaux adherents sur la periode
-- [ ] [S] Un graphique adapte : emprunts par mois en barres ; par categorie en barres horizontales
-- [ ] [S] Choisir et justifier la librairie (ex : Chart.js)
-- [ ] [S] Choix de la periode en GET ; alertes (retards, livres sans exemplaire disponible) ; raccourcis ("Nouvel emprunt", "Ajouter un livre")
+- [ ok] [S] 3 a 5 indicateurs justifies : emprunts en cours, emprunts en retard, livres disponibles / total, nouveaux adherents sur la periode
+- [ ok] [S] Un graphique adapte : emprunts par mois en barres ; par categorie en barres horizontales
+- [ ok] [S] Choisir et justifier la librairie (ex : Chart.js)
+- [ ok] [S] Choix de la periode en GET ; alertes (retards, livres sans exemplaire disponible) ; raccourcis ("Nouvel emprunt", "Ajouter un livre")
 
 Pieges a eviter :
-- [ ] [S] Pas trop d'indicateurs (5 maximum)
-- [ ] [S] Chaque chiffre affiche sa periode et sa date de calcul
-- [ ] [S] Requetes agregees (`COUNT`, `SUM`, `GROUP BY`), pas de boucle PHP sur toutes les lignes
-- [ ] [S] Pas de camembert pour une evolution dans le temps
-- [ ] [S] Totaux identiques aux listes : meme regle "en retard" et meme filtre `deleted_at IS NULL` (section 2.1)
-- [ ] [S] Chaque indicateur cliquable vers la liste filtree
+- [ ok] [S] Pas trop d'indicateurs (5 maximum)
+- [ ok] [S] Chaque chiffre affiche sa periode et sa date de calcul
+- [ ok] [S] Requetes agregees (`COUNT`, `SUM`, `GROUP BY`), pas de boucle PHP sur toutes les lignes
+- [ ok] [S] Pas de camembert pour une evolution dans le temps
+- [ ok] [S] Totaux identiques aux listes : meme regle "en retard" et meme filtre `deleted_at IS NULL` (section 2.1)
+- [ ok] [S] Chaque indicateur cliquable vers la liste filtree
 
 ### 4.5 Retour utilisateur - besoin 10 (composants)
 - [ ] [S] Messages flash succes/erreur dans le layout, qui restent jusqu'a fermeture ou quelques secondes (valeur a sourcer)
