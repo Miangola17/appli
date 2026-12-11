@@ -21,11 +21,15 @@
 </nav>
 
 <div class="stack">
-    <?php if ((int) $user['email_verifie'] !== 1): ?>
+    <?php if ((int) $user['email_verifie'] !== 1 || $user['pending_email'] !== null): ?>
     <form method="post" action="/verification-email/renvoyer" class="card" data-submit-once>
         <?= csrf_field() ?>
-        <h2 class="card__title">Adresse e-mail non vérifiée</h2>
-        <p>Cliquez sur le lien envoyé à <strong><?= e($user['email']) ?></strong>. Il est valable 24 heures. En attendant, vous pouvez consulter, mais pas enregistrer ni modifier.</p>
+        <h2 class="card__title"><?= $user['pending_email'] !== null ? 'Changement d’adresse en attente' : 'Adresse e-mail non vérifiée' ?></h2>
+        <?php if ($user['pending_email'] !== null): ?>
+            <p>Votre adresse actuelle <strong><?= e($user['email']) ?></strong> reste celle de connexion. Pour la remplacer par <strong><?= e($user['pending_email']) ?></strong>, cliquez sur le lien envoyé à cette nouvelle adresse. Le lien est valable 24 heures.</p>
+        <?php else: ?>
+            <p>Cliquez sur le lien envoyé à <strong><?= e($user['email']) ?></strong>. Il est valable 24 heures. En attendant, vous pouvez consulter, mais pas enregistrer ni modifier.</p>
+        <?php endif; ?>
         <button type="submit" class="btn btn--secondary" data-loading-text="Envoi…">Renvoyer le lien</button>
     </form>
     <?php endif; ?>
@@ -43,6 +47,7 @@
                     <?php if ((int) $user['email_verifie'] === 1): ?><span class="badge badge--success">✓ vérifiée</span><?php else: ?><span class="badge badge--warning">! non vérifiée</span><?php endif; ?>
                 </label>
                 <input type="email" id="email" name="email" value="<?= e(old('email', $user['email'])) ?>" maxlength="190" required autocomplete="email"<?= field_attrs('email') ?>>
+                <?php if ($user['pending_email'] !== null): ?><p class="field__help">Adresse demandée en attente : <?= e($user['pending_email']) ?>. L’adresse ci-dessus reste active jusqu’à sa vérification.</p><?php endif; ?>
                 <?= field_message('email') ?>
             </div>
             <div class="field field--full">

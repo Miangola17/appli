@@ -49,7 +49,7 @@ class AuthController extends BaseController
           ->required('password_confirm', 'Confirmation')->match('password_confirm', 'password', 'Confirmation');
 
         $email = mb_strtolower($data['email'] ?? '');
-        if (!$v->error('email') && Db::value('SELECT 1 FROM users WHERE lower(email) = ?', [$email])) {
+        if (!$v->error('email') && Db::value('SELECT 1 FROM users WHERE lower(email) = ? OR lower(pending_email) = ?', [$email, $email])) {
             $v->addError('email', 'Cette adresse est déjà utilisée par un compte.');
         }
         if ($v->fails()) {
@@ -266,8 +266,42 @@ class AuthController extends BaseController
             $this->redirect(Auth::check() ? '/profil' : '/connexion');
             return;
         }
-        Db::update('users', ['email_verifie' => 1, 'updated_at' => Db::now()], 'id = ?', [$row['user_id']]);
-        Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'verification'", [$row['user_id']]);
+        $user = Db::one('SELECT id, email, pending_email FROM users WHERE id = ?', [$row['user_id']]);
+        if ($user === null) {
+            Flash::error('Ce lien de vérification est invalide ou expiré.');
+            $this->redirect(Auth::check() ? '/profil' : '/connexion');
+            return;
+        }
+
+        if ($user['pending_email'] !== null) {
+            $promoted = Db::transaction(function () use ($user, $row): bool {
+                $conflict = Db::value(
+                    'SELECT 1 FROM users WHERE id != ? AND (lower(email) = ? OR lower(pending_email) = ?)',
+                    [$user['id'], mb_strtolower($user['pending_email']), mb_strtolower($user['pending_email'])]
+                );
+                if ($conflict) {
+                    return false;
+                }
+
+                Db::update('users', [
+                    'email' => $user['pending_email'],
+                    'pending_email' => null,
+                    'email_verifie' => 1,
+                    'updated_at' => Db::now(),
+                ], 'id = ?', [$user['id']]);
+                Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'verification'", [$row['user_id']]);
+                return true;
+            });
+
+            if (!$promoted) {
+                Flash::error('Cette adresse e-mail est maintenant utilisée par un autre compte. Choisissez une autre adresse dans votre profil.');
+                $this->redirect(Auth::check() ? '/profil' : '/connexion');
+                return;
+            }
+        } else {
+            Db::update('users', ['email_verifie' => 1, 'updated_at' => Db::now()], 'id = ?', [$row['user_id']]);
+            Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'verification'", [$row['user_id']]);
+        }
         Flash::success('Votre adresse e-mail est vérifiée. Merci !');
         $this->redirect(Auth::check() ? '/profil' : '/connexion');
     }
@@ -279,7 +313,8 @@ class AuthController extends BaseController
             return;
         }
         $user = Auth::user();
-        if ((int) $user['email_verifie'] === 1) {
+        $targetEmail = $user['pending_email'] ?? $user['email'];
+        if ((int) $user['email_verifie'] === 1 && $user['pending_email'] === null) {
             Flash::info('Votre adresse est déjà vérifiée.');
             $this->redirect('/profil');
             return;
@@ -294,8 +329,13 @@ class AuthController extends BaseController
         }
         // createToken supprime l'ancien lien
         $token = $this->createToken((int) $user['id'], 'verification', $this->security('verify_token_lifetime'));
-        (new MailService())->sendEmailVerification($user['email'], $token);
-        Flash::success('Un nouveau lien a été envoyé à ' . $user['email'] . '.');
+        if (!(new MailService())->sendEmailVerification($targetEmail, $token)) {
+            Db::exec("DELETE FROM password_resets WHERE user_id = ? AND type = 'verification'", [$user['id']]);
+            Flash::error('Le lien n’a pas pu être envoyé. Réessayez dans un instant.');
+            $this->redirect('/profil');
+            return;
+        }
+        Flash::success('Un nouveau lien a été envoyé à ' . $targetEmail . '.');
         $this->redirect('/profil');
     }
 

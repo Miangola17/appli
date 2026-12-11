@@ -9,8 +9,8 @@ ETAPE 2 : VERIFICATION DE L'E-MAIL
 On attend : que l'adresse soit vraiment verifiee, meme quand on la change.
 [ ] (M) Ajouter un bouton "Renvoyer le lien" dans le profil
 [ ] (M) Compte non verifie : il peut regarder, mais pas enregistrer ni modifier
-[ ] (S) Changement d'adresse : remplacer l'adresse seulement apres le clic sur le lien
-[ ] (S) Garder l'ancienne adresse pour se connecter en attendant
+[x] (S) Changement d'adresse : remplacer l'adresse seulement apres le clic sur le lien
+[x] (S) Garder l'ancienne adresse pour se connecter en attendant
 
 
 ETAPE 3 : JOURNAL DES ACTIONS
