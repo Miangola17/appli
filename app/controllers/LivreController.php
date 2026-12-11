@@ -118,7 +118,7 @@ class LivreController extends BaseController
 
     public function store(): void
     {
-        if (!$this->allow('gestionnaire') || !$this->csrfOk('/livres/nouveau')) {
+        if (!$this->allow('gestionnaire') || !$this->csrfOk('/livres/nouveau') || $this->dejaEnvoye()) {
             return;
         }
         $data = $this->input();
@@ -137,6 +137,7 @@ class LivreController extends BaseController
         ]);
         AuditLog::log('creation', 'livre', $id, ['titre' => $data['titre'], 'exemplaires' => $fields['nb_exemplaires']]);
         Flash::success('Livre « ' . $data['titre'] . ' » ajouté au catalogue.');
+        $this->retenirEnvoi('/livres/' . $id);
         $this->redirect('/livres/' . $id);
     }
 

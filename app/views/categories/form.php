@@ -10,6 +10,7 @@
 
 <form method="post" action="<?= e($action) ?>" class="card form form--narrow" data-submit-once novalidate>
     <?= csrf_field() ?>
+    <?= envoi_field() ?>
     <div class="field">
         <label for="nom">Nom <span class="req">*</span></label>
         <input type="text" id="nom" name="nom" value="<?= e(old('nom', $categorie['nom'] ?? '')) ?>" maxlength="80" required<?= field_attrs('nom') ?>>

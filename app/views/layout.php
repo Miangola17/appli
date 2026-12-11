@@ -44,8 +44,8 @@ $flashLabels = ['success' => 'Succès', 'error' => 'Erreur', 'warning' => 'Atten
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($title ? $title . ' · ' . $appName : $appName) ?></title>
-    <link rel="stylesheet" href="/assets/css/app.css?v=3">
-    <script src="/assets/js/app.js?v=3" defer></script>
+    <link rel="stylesheet" href="/assets/css/app.css?v=4">
+    <script src="/assets/js/app.js?v=4" defer></script>
 </head>
 <body class="<?= $user ? 'is-auth' : 'is-guest' ?>">
 <a class="skip-link" href="#contenu">Aller au contenu</a>

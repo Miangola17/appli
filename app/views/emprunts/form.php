@@ -31,6 +31,7 @@ $adherentId = (string) old('adherent_id', $defaults['adherent_id'] ?? '');
 
 <form method="post" action="/emprunts" class="card form form--narrow" data-submit-once novalidate>
     <?= csrf_field() ?>
+    <?= envoi_field() ?>
     <fieldset>
         <legend>1. Adhérent</legend>
         <div class="field">

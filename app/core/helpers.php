@@ -20,6 +20,12 @@ function csrf_field(): string
     return Csrf::field();
 }
 
+/** Numero unique du formulaire, pour ne pas enregistrer deux fois si on reessaie */
+function envoi_field(): string
+{
+    return '<input type="hidden" name="_envoi" value="' . bin2hex(random_bytes(16)) . '">';
+}
+
 /** Valeur saisie precedemment (apres une erreur), sinon valeur par defaut */
 function old(string $key, $default = '')
 {

@@ -138,7 +138,7 @@ class EmpruntController extends BaseController
 
     public function store(): void
     {
-        if (!$this->csrfOk('/emprunts/nouveau')) {
+        if (!$this->csrfOk('/emprunts/nouveau') || $this->dejaEnvoye()) {
             return;
         }
         $data = $this->input();
@@ -212,6 +212,7 @@ class EmpruntController extends BaseController
             'retour_prevu' => $data['date_retour_prevue'],
         ]);
         Flash::success(sprintf('Emprunt n° %d enregistré : %d livre(s), retour prévu le %s.', $id, array_sum($lignes), date('d/m/Y', strtotime($data['date_retour_prevue']))));
+        $this->retenirEnvoi('/emprunts/' . $id);
         $this->redirect('/emprunts/' . $id);
     }
 
