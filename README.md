@@ -36,7 +36,7 @@ php database/reset.php --vide    # schéma seul, sans données
 ```
 
 Le script n'a pas besoin de l'outil `sqlite3`. Les dates du jeu de démonstration sont **relatives au jour du chargement** (`date('now', '-10 days')`) : relancer le script avant une démonstration pour avoir des retards et des périodes réalistes.
-Une base créée avec l'ancien schéma peut être mise à jour sans perte avec `database/migrations/20261208_jetons_type.sql`.
+Une base créée avec l'ancien schéma peut être mise à jour sans perte avec les fichiers de `database/migrations/`, dans l'ordre des dates.
 
 ## Comptes de démonstration
 
@@ -75,7 +75,7 @@ Chaque route est protégée par un middleware (`RoleMiddleware`) et les actions 
 - **FlightPHP** : micro-framework MVC léger, routes lisibles, adapté à la taille du projet.
 - **SQLite** : un seul fichier, aucune installation de serveur, clés étrangères activées à chaque connexion (`PRAGMA foreign_keys = ON`).
 - **Session PHP plutôt que JWT** : l'application est rendue côté serveur et n'expose pas d'API ; la session permet la déconnexion immédiate et la désactivation d'un compte. Cookie `HttpOnly`, `SameSite=Lax`, identifiant régénéré à la connexion et au changement de mot de passe, expiration après 30 min d'inactivité (OWASP Session Management Cheat Sheet).
-- **Mots de passe** : `password_hash()` / `password_verify()` (bcrypt), 8 caractères minimum ; blocage temporaire après 5 échecs en 15 minutes ; message d'erreur générique.
+- **Mots de passe** : `password_hash()` / `password_verify()` (bcrypt), 8 caractères minimum ; blocage temporaire après 5 échecs en 15 minutes ; message d'erreur générique. Mot de passe oublié : 3 demandes au maximum par adresse en 15 minutes.
 - **Jetons (mot de passe oublié, vérification d'e-mail)** : aléatoires (`random_bytes`), seul leur hash SHA-256 est stocké, usage unique, expiration (1 h / 24 h).
 - **Envoi de mail** : écrit dans `log/emails.log` (pas de serveur SMTP en développement) ; `MailService` est le seul point à changer pour utiliser PHPMailer.
 - **CSRF** : jeton de session dans chaque formulaire POST.

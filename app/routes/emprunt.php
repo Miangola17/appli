@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\EmpruntController;
+use app\middlewares\EmailVerifieMiddleware;
 use app\middlewares\RoleMiddleware;
 
 /**
@@ -20,4 +21,4 @@ $router->group('/emprunts', function ($router) use ($emprunts) {
     $router->post('/@id:[0-9]+/retour', [$emprunts, 'returnBooks']);
     $router->post('/@id:[0-9]+/annuler', [$emprunts, 'cancel']);
     $router->post('/@id:[0-9]+/supprimer', [$emprunts, 'delete']);
-}, [new RoleMiddleware('utilisateur')]);
+}, [new RoleMiddleware('utilisateur'), new EmailVerifieMiddleware()]);

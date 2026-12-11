@@ -2,15 +2,6 @@
 
 namespace app\core;
 
-/**
- * Validator - validation cote serveur (toujours, meme si le navigateur valide deja).
- *
- * - Une seule erreur par champ : la premiere regle qui echoue.
- * - Les regles autres que required() ignorent un champ vide (champ facultatif).
- *
- *   $v = (new Validator($data))->required('email', 'E-mail')->email('email', 'E-mail');
- *   if ($v->fails()) { ... $v->errors() ... }
- */
 class Validator
 {
     private array $data;
@@ -27,7 +18,6 @@ class Validator
         return is_scalar($v) ? trim((string) $v) : '';
     }
 
-    /** La regle s'applique-t-elle ? (pas deja en erreur, et champ rempli) */
     private function applies(string $field): bool
     {
         return !isset($this->errors[$field]) && $this->value($field) !== '';
@@ -73,7 +63,7 @@ class Validator
         return $this;
     }
 
-    /** $field doit etre identique a $otherField (confirmation de mot de passe) */
+    
     public function match(string $field, string $otherField, string $label): self
     {
         if ($this->applies($field) && $this->value($field) !== $this->value($otherField)) {
@@ -100,7 +90,7 @@ class Validator
         return $this;
     }
 
-    /** Date au format AAAA-MM-JJ (format envoye par <input type="date">) */
+   
     public function date(string $field, string $label): self
     {
         if ($this->applies($field)) {
@@ -129,7 +119,6 @@ class Validator
         return $this;
     }
 
-    /** Regle personnalisee : $callback retourne true si la valeur est valide */
     public function custom(string $field, callable $callback, string $message): self
     {
         if ($this->applies($field) && !$callback($this->value($field))) {

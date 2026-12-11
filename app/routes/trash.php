@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\TrashController;
+use app\middlewares\EmailVerifieMiddleware;
 use app\middlewares\RoleMiddleware;
 
 /**
@@ -15,4 +16,4 @@ $router->group('/corbeille', function ($router) use ($trash) {
     $router->get('', [$trash, 'index']);
     $router->post('/restaurer', [$trash, 'restore']);
     $router->post('/supprimer', [$trash, 'destroy']);
-}, [new RoleMiddleware('gestionnaire')]);
+}, [new RoleMiddleware('gestionnaire'), new EmailVerifieMiddleware()]);

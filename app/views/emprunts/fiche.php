@@ -10,6 +10,9 @@
 $id = (int) $emprunt['id'];
 $enCours = $emprunt['statut'] === 'en_cours';
 $aRendre = array_filter($lignes, fn ($l) => (int) $l['rendu'] === 0);
+// Totaux en exemplaires (somme des quantites), comme dans la liste des emprunts
+$totalLivres = array_sum(array_column($lignes, 'quantite'));
+$totalARendre = array_sum(array_column($aRendre, 'quantite'));
 ?>
 <div class="page-head">
     <div>
@@ -57,8 +60,8 @@ $aRendre = array_filter($lignes, fn ($l) => (int) $l['rendu'] === 0);
 
 <section class="card card--flush">
     <div class="card__head">
-        <h2 class="card__title">Livres (<?= count($lignes) ?>)</h2>
-        <span class="muted small"><?= $nbRendues ?> rendu(s) · <?= count($aRendre) ?> à rendre</span>
+        <h2 class="card__title">Livres (<?= $totalLivres ?>)</h2>
+        <span class="muted small"><?= $totalLivres - $totalARendre ?> rendu(s) · <?= $totalARendre ?> à rendre</span>
     </div>
     <?php $returnForm = $canManage && $enCours && $aRendre; ?>
     <?php if ($returnForm): ?>
