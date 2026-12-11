@@ -16,11 +16,11 @@ $id = (int) $categorie['id'];
     </div>
     <?php if (can('gestionnaire')): ?>
         <div class="page-head__actions">
-            <a class="btn btn--primary" href="/livres/nouveau?categorie=<?= $id ?>">＋ Ajouter un livre</a>
-            <a class="btn btn--secondary" href="/categories/<?= $id ?>/modifier">Modifier</a>
+            <a class="btn btn--primary" href="/livres/nouveau?categorie=<?= $id ?>">＋ <?= tr('Ajouter un livre') ?></a>
+            <a class="btn btn--secondary" href="/categories/<?= $id ?>/modifier"><?= tr('Modifier') ?></a>
             <form method="post" action="/categories/<?= $id ?>/supprimer" data-confirm="Mettre la catégorie « <?= e($categorie['nom']) ?> » à la corbeille ?">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn--danger-ghost"<?= (int) $stats['nb_livres'] > 0 ? ' disabled title="Impossible : la catégorie contient des livres"' : '' ?>>Supprimer</button>
+                <button type="submit" class="btn btn--danger-ghost"<?= (int) $stats['nb_livres'] > 0 ? ' disabled title="Impossible : la catégorie contient des livres"' : '' ?>><?= tr('Supprimer') ?></button>
             </form>
         </div>
     <?php endif; ?>
@@ -39,7 +39,7 @@ $id = (int) $categorie['id'];
 
 <section class="card card--flush">
     <div class="card__head">
-        <h2 class="card__title">Livres de la catégorie</h2>
+        <h2 class="card__title"><?= tr('Livres de la catégorie') ?></h2>
         <?php if ((int) $stats['nb_livres'] > count($livres)): ?><a href="/livres?categorie=<?= $id ?>">Voir les <?= (int) $stats['nb_livres'] ?> livres ›</a><?php endif; ?>
     </div>
     <?php if (!$livres): ?>
@@ -63,4 +63,4 @@ $id = (int) $categorie['id'];
 
 <?php if (can('gestionnaire')) Flight::view()->render('partials/history', ['historique' => $historique]); ?>
 
-<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>
+<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ <?= tr('Retour à la liste') ?></a></p>

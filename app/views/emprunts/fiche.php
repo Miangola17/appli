@@ -5,6 +5,7 @@
  * @var int $nbRendues
  * @var bool $canManage
  * @var array $historique
+ * @var array $historiqueStatuts
  * @var string $backUrl
  */
 $id = (int) $emprunt['id'];
@@ -26,13 +27,13 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
         <?php if ($canManage && $enCours && $nbRendues === 0): ?>
             <form method="post" action="/emprunts/<?= $id ?>/annuler" data-confirm="Annuler l'emprunt n° <?= $id ?> ? Les exemplaires redeviendront disponibles.">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn--secondary">Annuler l'emprunt</button>
+                <button type="submit" class="btn btn--secondary"><?= tr('Annuler l\'emprunt') ?></button>
             </form>
         <?php endif; ?>
         <?php if (can('gestionnaire') && !$enCours): ?>
             <form method="post" action="/emprunts/<?= $id ?>/supprimer" data-confirm="Mettre l'emprunt n° <?= $id ?> à la corbeille ?">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn--danger-ghost">Supprimer</button>
+                <button type="submit" class="btn btn--danger-ghost"><?= tr('Supprimer') ?></button>
             </form>
         <?php endif; ?>
     </div>
@@ -40,7 +41,7 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
 
 <div class="grid grid--2">
     <section class="card">
-        <h2 class="card__title">Adhérent</h2>
+        <h2 class="card__title"><?= tr('Adhérent') ?></h2>
         <dl class="details">
             <dt>Nom</dt><dd><?php if (!$emprunt['adherent_supprime']): ?><a href="/adherents/<?= (int) $emprunt['adherent_id'] ?>"><?= e($emprunt['adherent_prenom'] . ' ' . $emprunt['adherent_nom']) ?></a><?php else: ?><?= e($emprunt['adherent_prenom'] . ' ' . $emprunt['adherent_nom']) ?> <span class="badge badge--muted">dans la corbeille</span><?php endif; ?></dd>
             <dt>N° de carte</dt><dd class="mono"><?= e($emprunt['numero_carte']) ?></dd>
@@ -48,7 +49,7 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
         </dl>
     </section>
     <section class="card">
-        <h2 class="card__title">Dates</h2>
+        <h2 class="card__title"><?= tr('Dates') ?></h2>
         <dl class="details">
             <dt>Emprunté le</dt><dd><?= date_fr($emprunt['date_emprunt']) ?></dd>
             <dt>Retour prévu</dt><dd><?= date_fr($emprunt['date_retour_prevue']) ?></dd>
@@ -60,7 +61,7 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
 
 <section class="card card--flush">
     <div class="card__head">
-        <h2 class="card__title">Livres (<?= $totalLivres ?>)</h2>
+        <h2 class="card__title"><?= tr('Livres') ?> (<?= $totalLivres ?>)</h2>
         <span class="muted small"><?= $totalLivres - $totalARendre ?> rendu(s) · <?= $totalARendre ?> à rendre</span>
     </div>
     <?php $returnForm = $canManage && $enCours && $aRendre; ?>
@@ -90,7 +91,7 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
     <?php if ($returnForm): ?>
         <div class="card__foot">
             <p class="muted small">Cochez les livres rapportés par l'adhérent. Le stock est mis à jour immédiatement.</p>
-            <button type="submit" class="btn btn--primary" data-loading-text="Enregistrement…">✓ Enregistrer le retour</button>
+            <button type="submit" class="btn btn--primary" data-loading-text="<?= e(tr('Enregistrement…')) ?>">✓ <?= tr('Enregistrer le retour') ?></button>
         </div>
     </form>
     <?php elseif ($enCours && !$canManage): ?>
@@ -98,6 +99,7 @@ $totalARendre = array_sum(array_column($aRendre, 'quantite'));
     <?php endif; ?>
 </section>
 
+<?php Flight::view()->render('emprunts/status_history', ['historiqueStatuts' => $historiqueStatuts]); ?>
 <?php Flight::view()->render('partials/history', ['historique' => $historique]); ?>
 
-<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>
+<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ <?= tr('Retour à la liste') ?></a></p>

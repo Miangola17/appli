@@ -7,11 +7,17 @@
 use app\core\Auth;
 use app\core\Csrf;
 use app\core\Form;
+use app\core\I18n;
 
 /** Echappement HTML : tout affichage de donnee passe par e() */
 function e($value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function tr(string $text): string
+{
+    return I18n::translate($text);
 }
 
 /** Champ cache contenant le jeton CSRF */

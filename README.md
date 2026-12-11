@@ -32,11 +32,20 @@ Ouvrir http://localhost:8000.
 ```bash
 php database/reset.php           # demande confirmation, efface la base, recharge schema.sql puis seed.sql
 php database/reset.php --force   # sans confirmation
-php database/reset.php --vide    # schéma seul, sans données
+php database/reset.php --vide    # schéma + migrations, sans données
 ```
 
 Le script n'a pas besoin de l'outil `sqlite3`. Les dates du jeu de démonstration sont **relatives au jour du chargement** (`date('now', '-10 days')`) : relancer le script avant une démonstration pour avoir des retards et des périodes réalistes.
 Une base créée avec l'ancien schéma peut être mise à jour sans perte avec les fichiers de `database/migrations/`, dans l'ordre des dates.
+
+Le script de réinitialisation applique les migrations de l'historique des statuts et du changement d'adresse e-mail. Pour une base déjà existante, appliquer chaque migration non encore appliquée une seule fois, depuis la racine du projet. Les statuts antérieurs à la migration de l'historique ne sont pas reconstitués.
+
+```bash
+sqlite3 storage/database.sqlite < database/migrations/20261211_emprunt_statut_history.sql
+sqlite3 storage/database.sqlite < database/migrations/20261211_email_change_pending.sql
+```
+
+Le changement d'adresse reste en attente dans `users.pending_email` jusqu'à l'utilisation du lien de vérification; l'adresse existante continue de servir à la connexion entre-temps.
 
 ## Comptes de démonstration
 

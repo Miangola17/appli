@@ -1,6 +1,6 @@
 <div class="auth">
     <div class="auth__card card">
-        <h1>Créer un compte</h1>
+        <h1><?= tr('Créer un compte') ?></h1>
         <form method="post" action="/inscription" class="form" data-submit-once novalidate>
             <?= csrf_field() ?>
             <div class="field">
@@ -24,8 +24,8 @@
                 <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required<?= field_attrs('password_confirm') ?>>
                 <?= field_message('password_confirm') ?>
             </div>
-            <button type="submit" class="btn btn--primary btn--block" data-loading-text="Création du compte…">Créer mon compte</button>
+            <button type="submit" class="btn btn--primary btn--block" data-loading-text="<?= e(tr('Création du compte…')) ?>"><?= tr('Créer mon compte') ?></button>
         </form>
-        <p class="auth__alt">Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+        <p class="auth__alt">Déjà inscrit ? <a href="/connexion"><?= tr('Se connecter') ?></a></p>
     </div>
 </div>

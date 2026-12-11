@@ -13,10 +13,10 @@ $tabs = ['' => 'Tous', 'en_cours' => 'En cours', 'en_retard' => 'En retard', 're
 ?>
 <div class="page-head">
     <div>
-        <h1><?= e($title) ?></h1>
+        <h1><?= e(tr($title)) ?></h1>
         <p class="page-head__sub"><?= can('gestionnaire') ? 'Tous les emprunts de la bibliothèque.' : 'Les emprunts que vous avez enregistrés au guichet.' ?></p>
     </div>
-    <div class="page-head__actions"><a class="btn btn--primary" href="/emprunts/nouveau">＋ Nouvel emprunt</a></div>
+    <div class="page-head__actions"><a class="btn btn--primary" href="/emprunts/nouveau">＋ <?= tr('Nouvel emprunt') ?></a></div>
 </div>
 
 <nav class="tabs" aria-label="Filtrer par statut">
@@ -42,8 +42,8 @@ $tabs = ['' => 'Tous', 'en_cours' => 'En cours', 'en_retard' => 'En retard', 're
         <input type="hidden" name="<?= e($k) ?>" value="<?= e($val) ?>">
     <?php endforeach; ?>
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Filtrer</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Filtrer') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 

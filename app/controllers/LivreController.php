@@ -10,6 +10,7 @@ use app\core\Validator;
 use app\core\View;
 use app\models\AuditLog;
 use app\models\Emprunt;
+use app\models\Livre;
 
 /**
  * LivreController - livres (= produits) : catalogue, fiche, formulaire, suppression.
@@ -38,11 +39,14 @@ class LivreController extends BaseController
             $where[] = 'l.categorie_id = ?';
             $params[] = $categorieId;
         }
-        $dispo = $list->choice('disponibilite', ['disponible', 'indisponible']);
+        $dispo = $list->choice('disponibilite', ['disponible', 'indisponible', 'stock_bas']);
         if ($dispo === 'disponible') {
             $where[] = 'l.nb_disponibles > 0';
         } elseif ($dispo === 'indisponible') {
             $where[] = 'l.nb_disponibles = 0';
+        } elseif ($dispo === 'stock_bas') {
+            $where[] = 'l.nb_disponibles > 0 AND l.nb_disponibles <= ?';
+            $params[] = Livre::SEUIL_STOCK_BAS;
         }
 
         $rows = $list->fetch(

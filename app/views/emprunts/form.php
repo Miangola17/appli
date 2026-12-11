@@ -23,7 +23,7 @@ if (!$lignes) {
 }
 $adherentId = (string) old('adherent_id', $defaults['adherent_id'] ?? '');
 ?>
-<div class="page-head"><div><h1>Nouvel emprunt</h1><p class="page-head__sub">Choisissez l'adhérent puis ajoutez les livres empruntés.</p></div></div>
+<div class="page-head"><div><h1><?= tr('Nouvel emprunt') ?></h1><p class="page-head__sub">Choisissez l'adhérent puis ajoutez les livres empruntés.</p></div></div>
 
 <?php if (!$livres): ?>
     <div class="flash flash--warning"><span class="flash__icon" aria-hidden="true">!</span><p><strong>Attention :</strong> aucun livre n'a d'exemplaire disponible actuellement.</p></div>
@@ -66,11 +66,11 @@ $adherentId = (string) old('adherent_id', $defaults['adherent_id'] ?? '');
                         <label for="quantite-<?= $i ?>">Qté</label>
                         <input type="number" id="quantite-<?= $i ?>" name="quantite[]" value="<?= e($ligne['quantite']) ?>" min="1" max="5" step="1" inputmode="numeric">
                     </div>
-                    <button type="button" class="btn btn--ghost btn--icon" data-remove-line aria-label="Retirer ce livre">✕</button>
+                    <button type="button" class="btn btn--ghost btn--icon" data-remove-line aria-label="<?= e(tr('Retirer ce livre')) ?>">✕</button>
                 </div>
             <?php endforeach; ?>
         </div>
-        <button type="button" class="btn btn--secondary btn--small" data-add-line>＋ Ajouter un autre livre</button>
+        <button type="button" class="btn btn--secondary btn--small" data-add-line>＋ <?= tr('Ajouter un autre livre') ?></button>
         <noscript><p class="field__help">Sans JavaScript, enregistrez un livre puis créez un second emprunt.</p></noscript>
     </fieldset>
 
@@ -92,7 +92,7 @@ $adherentId = (string) old('adherent_id', $defaults['adherent_id'] ?? '');
     </fieldset>
 
     <div class="form__actions">
-        <a class="btn btn--ghost" href="<?= e($cancelUrl) ?>">Annuler</a>
-        <button type="submit" class="btn btn--primary" data-loading-text="Enregistrement…">Enregistrer l'emprunt</button>
+        <a class="btn btn--ghost" href="<?= e($cancelUrl) ?>"><?= tr('Annuler') ?></a>
+        <button type="submit" class="btn btn--primary" data-loading-text="<?= e(tr('Enregistrement…')) ?>"><?= tr('Enregistrer l\'emprunt') ?></button>
     </div>
 </form>

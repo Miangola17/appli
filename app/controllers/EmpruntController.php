@@ -11,6 +11,7 @@ use app\core\Validator;
 use app\core\View;
 use app\models\AuditLog;
 use app\models\Emprunt;
+use app\models\EmpruntStatutHistory;
 
 /**
  * EmpruntController - emprunts (= commandes) et lignes d'emprunt (= lignes de commande).
@@ -109,6 +110,7 @@ class EmpruntController extends BaseController
             'nbRendues' => $nbRendues,
             'canManage' => Emprunt::canManage($emprunt),
             'historique' => AuditLog::forEntity('emprunt', $id),
+            'historiqueStatuts' => EmpruntStatutHistory::forEmprunt($id),
             'backUrl' => ListQuery::backUrl('emprunts', '/emprunts'),
         ]);
     }

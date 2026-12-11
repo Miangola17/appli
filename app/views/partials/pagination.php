@@ -12,9 +12,9 @@ sort($window);
 <div class="pager">
     <p class="pager__summary"><?= e($list->summary()) ?></p>
     <?php if ($pages > 1): ?>
-        <nav aria-label="Pagination">
+        <nav aria-label="<?= e(tr('Pagination')) ?>">
             <ul class="pager__list">
-                <li><?php if ($page > 1): ?><a class="pager__link" href="<?= e($list->url(['page' => $page - 1])) ?>" rel="prev">‹ Précédent</a><?php else: ?><span class="pager__link is-disabled">‹ Précédent</span><?php endif; ?></li>
+                <li><?php if ($page > 1): ?><a class="pager__link" href="<?= e($list->url(['page' => $page - 1])) ?>" rel="prev">‹ <?= tr('Précédent') ?></a><?php else: ?><span class="pager__link is-disabled">‹ <?= tr('Précédent') ?></span><?php endif; ?></li>
                 <?php $prev = 0; foreach ($window as $p): ?>
                     <?php if ($p - $prev > 1): ?><li><span class="pager__gap">…</span></li><?php endif; ?>
                     <li>
@@ -25,7 +25,7 @@ sort($window);
                         <?php endif; ?>
                     </li>
                 <?php $prev = $p; endforeach; ?>
-                <li><?php if ($page < $pages): ?><a class="pager__link" href="<?= e($list->url(['page' => $page + 1])) ?>" rel="next">Suivant ›</a><?php else: ?><span class="pager__link is-disabled">Suivant ›</span><?php endif; ?></li>
+                <li><?php if ($page < $pages): ?><a class="pager__link" href="<?= e($list->url(['page' => $page + 1])) ?>" rel="next"><?= tr('Suivant') ?> ›</a><?php else: ?><span class="pager__link is-disabled"><?= tr('Suivant') ?> ›</span><?php endif; ?></li>
             </ul>
         </nav>
     <?php endif; ?>
@@ -39,6 +39,6 @@ sort($window);
                 <option value="<?= $n ?>"<?= $n === $list->perPage() ? ' selected' : '' ?>><?= $n ?></option>
             <?php endforeach; ?>
         </select>
-        <noscript><button class="btn btn--small" type="submit">OK</button></noscript>
+        <noscript><button class="btn btn--small" type="submit"><?= tr('OK') ?></button></noscript>
     </form>
 </div>
