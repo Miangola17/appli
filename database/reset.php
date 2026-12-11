@@ -37,6 +37,7 @@ if (is_file($path)) {
 $pdo = new PDO('sqlite:' . $path, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $pdo->exec('PRAGMA foreign_keys = ON');
 $pdo->exec(file_get_contents(__DIR__ . '/schema.sql'));
+$pdo->exec(file_get_contents(__DIR__ . '/migrations/20261211_email_change_pending.sql'));
 $pdo->exec(file_get_contents(__DIR__ . '/migrations/20261211_emprunt_statut_history.sql'));
 echo "Schema cree.\n";
 
