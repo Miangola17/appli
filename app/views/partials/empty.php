@@ -14,11 +14,11 @@
     <?php if ($filtered): ?>
         <p class="empty__title">Aucun résultat ne correspond à votre recherche.</p>
         <p>Vérifiez l'orthographe, élargissez la période ou retirez un filtre.</p>
-        <a class="btn btn--secondary" href="<?= e($resetUrl) ?>">Réinitialiser les filtres</a>
+        <a class="btn btn--secondary" href="<?= e($resetUrl) ?>"><?= tr('Réinitialiser les filtres') ?></a>
     <?php else: ?>
         <p class="empty__title"><?= e($emptyText) ?></p>
         <?php if (!empty($createUrl)): ?>
-            <a class="btn btn--primary" href="<?= e($createUrl) ?>"><?= e($createLabel) ?></a>
+            <a class="btn btn--primary" href="<?= e($createUrl) ?>"><?= e(tr($createLabel)) ?></a>
         <?php endif; ?>
     <?php endif; ?>
 </div>

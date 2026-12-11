@@ -1,7 +1,7 @@
 <?php /** @var string $token */ ?>
 <div class="auth">
     <div class="auth__card card">
-        <h1>Nouveau mot de passe</h1>
+        <h1><?= tr('Nouveau mot de passe') ?></h1>
         <form method="post" action="/reinitialisation-mot-de-passe" class="form" data-submit-once novalidate>
             <?= csrf_field() ?>
             <input type="hidden" name="token" value="<?= e($token) ?>">
@@ -16,7 +16,7 @@
                 <input type="password" id="password_confirm" name="password_confirm" autocomplete="new-password" required<?= field_attrs('password_confirm') ?>>
                 <?= field_message('password_confirm') ?>
             </div>
-            <button type="submit" class="btn btn--primary btn--block" data-loading-text="Enregistrement…">Enregistrer le mot de passe</button>
+            <button type="submit" class="btn btn--primary btn--block" data-loading-text="<?= e(tr('Enregistrement…')) ?>"><?= tr('Enregistrer le mot de passe') ?></button>
         </form>
     </div>
 </div>

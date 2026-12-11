@@ -6,7 +6,7 @@ use app\models\Emprunt;
 ?>
 <section class="card card--flush">
     <div class="card__head">
-        <h2 class="card__title">Historique des statuts</h2>
+        <h2 class="card__title"><?= tr('Historique des statuts') ?></h2>
     </div>
     <?php if (!$historiqueStatuts): ?>
         <p class="muted pad">Aucun changement de statut enregistré depuis l'activation du suivi.</p>

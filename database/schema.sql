@@ -20,7 +20,7 @@ CREATE TABLE users (
         CHECK (role IN ('utilisateur', 'gestionnaire', 'administrateur')),
     actif INTEGER NOT NULL DEFAULT 1 CHECK (actif IN (0, 1)),
     email_verifie INTEGER NOT NULL DEFAULT 0 CHECK (email_verifie IN (0, 1)),
-    preferences TEXT,                           -- JSON : lignes par page, theme, alerte des retards
+    preferences TEXT,                           -- JSON : lignes par page, theme, alerte des retards, langue
     created_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );

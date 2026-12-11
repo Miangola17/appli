@@ -10,11 +10,11 @@
 ?>
 <div class="page-head">
     <div>
-        <h1>Adhérents</h1>
+        <h1><?= tr('Adhérents') ?></h1>
         <p class="page-head__sub">Lecteurs inscrits à la bibliothèque.</p>
     </div>
     <div class="page-head__actions">
-        <a class="btn btn--primary" href="/adherents/nouveau">＋ Nouvel adhérent</a>
+        <a class="btn btn--primary" href="/adherents/nouveau">＋ <?= tr('Nouvel adhérent') ?></a>
     </div>
 </div>
 
@@ -43,8 +43,8 @@
     <input type="hidden" name="tri" value="<?= e($list->sort()) ?>">
     <input type="hidden" name="ordre" value="<?= e($list->direction()) ?>">
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Filtrer</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Filtrer') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 
