@@ -116,6 +116,14 @@ CREATE TABLE login_attempts (
     date TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
 
+-- Demandes de mot de passe oublie (pour limiter le nombre)
+CREATE TABLE reset_requests (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT NOT NULL,
+    ip TEXT,
+    date TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+
 CREATE INDEX idx_adherents_nom ON adherents(nom);
 CREATE INDEX idx_adherents_deleted_at ON adherents(deleted_at);
 CREATE INDEX idx_categories_deleted_at ON categories(deleted_at);
@@ -136,3 +144,4 @@ CREATE INDEX idx_audit_logs_entite ON audit_logs(entite, entite_id);
 CREATE INDEX idx_audit_logs_created_at ON audit_logs(created_at);
 CREATE INDEX idx_password_resets_token ON password_resets(token_hash);
 CREATE INDEX idx_login_attempts_email_date ON login_attempts(email, date);
+CREATE INDEX idx_reset_requests_email_date ON reset_requests(email, date);

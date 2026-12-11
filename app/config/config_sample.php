@@ -49,6 +49,9 @@ return [
         // Blocage temporaire apres X echecs de connexion sur une fenetre de N secondes
         'login_max_attempts' => (int) Env::get('LOGIN_MAX_ATTEMPTS', 5),
         'login_window' => (int) Env::get('LOGIN_WINDOW', 900),
+        // Mot de passe oublie : 3 demandes max en 15 min
+        'reset_max_requests' => (int) Env::get('RESET_MAX_REQUESTS', 3),
+        'reset_window' => (int) Env::get('RESET_WINDOW', 900),
         // Duree de validite des jetons (secondes)
         'reset_token_lifetime' => 3600,
         'verify_token_lifetime' => 86400,

@@ -7,10 +7,10 @@ PRAGMA foreign_keys = ON;
 
 -- Comptes : un par role (+ un second bibliothecaire pour tester la propriete des emprunts)
 INSERT INTO users (nom, email, password_hash, role, actif, email_verifie, preferences, created_at, updated_at) VALUES
-('Admin Rakoto', 'admin@bibliotheque.mg', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'administrateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-400 days'), datetime('now', 'localtime', '-400 days')),
-('Gestionnaire Rabe', 'gestionnaire@bibliotheque.mg', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'gestionnaire', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-380 days'), datetime('now', 'localtime', '-380 days')),
-('Bibliothécaire Hery', 'bibliothecaire@bibliotheque.mg', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'utilisateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-360 days'), datetime('now', 'localtime', '-360 days')),
-('Bibliothécaire Lova', 'lova@bibliotheque.mg', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'utilisateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-200 days'), datetime('now', 'localtime', '-200 days'));
+('Admin Rakoto', 'admin@gmail.com', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'administrateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-400 days'), datetime('now', 'localtime', '-400 days')),
+('Gestionnaire Rabe', 'gestionnaire@gmail.com', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'gestionnaire', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-380 days'), datetime('now', 'localtime', '-380 days')),
+('Bibliothécaire Hery', 'bibliothecaire@gmail.com', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'utilisateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-360 days'), datetime('now', 'localtime', '-360 days')),
+('Bibliothécaire Lova', 'utilisateur@gmail.com', '$2y$10$mzN6JhVc8si3AMY6kEVS8utnYSXZdT6aT1pitG4B.wHD01wfW7hHG', 'utilisateur', 1, 1, '{"per_page":25,"theme":"clair","alerte_retards":1}', datetime('now', 'localtime', '-200 days'), datetime('now', 'localtime', '-200 days'));
 
 -- Categories
 INSERT INTO categories (nom, description, created_at, updated_at) VALUES

@@ -27,7 +27,7 @@ class Auth
         if (!$id) {
             return self::$user = null;
         }
-        $user = Db::one('SELECT id, nom, email, role, actif, email_verifie, preferences, created_at FROM users WHERE id = ?', [$id]);
+        $user = Db::one('SELECT id, nom, email, pending_email, role, actif, email_verifie, preferences, created_at FROM users WHERE id = ?', [$id]);
         if ($user === null || (int) $user['actif'] !== 1) {
            
             unset($_SESSION['user_id']);

@@ -164,3 +164,75 @@ Si vous n'avez pas demande cette reinitialisation, ignorez cet email.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-11 08:44:59] TO: test@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=635acbb8c70a6caa50d0634df78d1699caf394776412fef225d37682df7a2d4b
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque
+[2026-12-11 09:20:27] TO: todisoaasandria@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=931052f66ba975d44723e1fa3654fbe3d5bab1efbfccdc7fff0c550c3cbdb323
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque
+[2026-12-11 09:20:47] TO: todisoaasandria@gmail.com | SUBJECT: Reinitialisation de votre mot de passe - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Vous avez demande la reinitialisation de votre mot de passe.
+
+Cliquez sur le lien ci-dessous pour reinitialiser votre mot de passe :
+
+http://localhost:8000/reinitialisation-mot-de-passe?token=86cdff7dcdf1594cc05832ac3f366b037079778495804ea376545d4ef3e4d413
+
+Ce lien expire dans 1 heure.
+
+Si vous n'avez pas demande cette reinitialisation, ignorez cet email.
+
+Cordialement,
+L'equipe de la bibliotheque
+[2026-12-11 09:54:50] TO: mia@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=bb2c5b7cd05760311041eded8cf201ce6fd397a3fcfe415ddef229a78badc973
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque
+[2026-12-11 10:04:02] TO: lisa@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=3a895405f8765e1084b39b3fa1ea67c579866a1fe523483b49e703f11c059cda
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque

@@ -1,0 +1,148 @@
+TODO NIVEAU 3 - PARTIE 2
+
+[ ] = pas fini     [x] = deja code
+(M) = Miangola     (S) = Sandria     (M+S) = les deux
+
+
+AVANT : FINIR LA PARTIE 1
+[ ] (M+S) Voir todo-partie1.txt
+
+
+ETAPE 1 : CORBEILLE
+On attend : qu'on puisse retrouver, restaurer ou effacer pour de bon.
+[x] Ecran de la corbeille
+[x] Restaurer un element
+[x] Suppression definitive pour l'admin seulement
+[x] Restauration et suppression ecrites dans le journal
+[x] Regle pour les donnees liees (restaurer la categorie avant le livre, l'adherent avant l'emprunt)
+[ ] (M+S) Ecrire la regle et la raison dans le document
+[ ] (M+S) Repondre : faut-il vider la corbeille automatiquement ?
+
+
+ETAPE 2 : ALERTES DU TABLEAU DE BORD
+On attend : que le gestionnaire voie tout de suite les problemes.
+[x] Alerte des emprunts en retard, avec icone, texte et lien vers la liste
+[x] Alerte des livres a 0 exemplaire disponible
+[ ] (S) Choisir un seuil de stock bas (exemple : 1 exemplaire ou moins)
+[ ] (S) Afficher l'alerte de stock bas avec ce seuil
+[ ] (S) Lien de l'alerte vers la liste des livres en stock bas (ajouter le filtre)
+[ ] (S) Copier la requete SQL dans le document
+
+
+ETAPE 3 : PREFERENCES
+On attend : que chacun regle l'application et retrouve ses choix partout.
+[x] Activer ou desactiver l'alerte des retards
+[x] Preferences enregistrees dans la base (colonne preferences de users)
+[ ] (S) Choix de la langue : francais + une autre (menu, boutons, titres)
+[ ] (S) Enregistrer la langue avec les autres preferences
+[ ] (M+S) Tester : se deconnecter, changer de navigateur, les choix sont toujours la
+[ ] (M+S) Demander au prof si la colonne suffit ou s'il faut une table a part
+
+
+ETAPE 4 : PERTE DE CONNEXION
+On attend : ne rien perdre si Internet coupe pendant un envoi.
+[ ] (M) Detecter si on est en ligne ou hors ligne
+[ ] (M) Afficher un message clair quand l'envoi echoue
+[ ] (M) Garder ce qui est ecrit dans le formulaire
+[ ] (M) Ajouter un bouton "Reessayer"
+[ ] (M) Ne pas creer un emprunt en double si on reessaie (a verifier cote serveur)
+[ ] (M) Faire le test et expliquer les doublons dans le document
+
+
+ETAPE 5 : CONTROLE QUALITE
+On attend : un projet propre et sans danger.
+[ ] (M) Enlever de Git : cookies.txt, log/emails.log, log/php-errors.log
+[ ] (S) Verifier les droits de chaque page avec les 3 roles
+[ ] (M+S) Recreer la base de zero sans erreur
+[ ] (M+S) Regarder toutes les pages sur telephone et sur ordinateur
+[ ] (M+S) Ecrire dans le README ce qui n'est pas fini
+[ ] (M+S) Ecrire les faiblesses du projet dans le document
+TODO NIVEAU 3 - PARTIE 2
+
+[ ] = pas fini     [x] = deja code
+(M) = Miangola     (S) = Sandria     (M+S) = les deux
+
+
+AVANT : FINIR LA PARTIE 1
+[ ] (M+S) Voir todo-partie1.txt
+
+
+ETAPE 1 : CORBEILLE
+On attend : qu'on puisse retrouver, restaurer ou effacer pour de bon.
+[x] Ecran de la corbeille
+[x] Restaurer un element
+[x] Suppression definitive pour l'admin seulement
+[x] Restauration et suppression ecrites dans le journal
+[x] Regle pour les donnees liees (restaurer la categorie avant le livre, l'adherent avant l'emprunt)
+[ ] (M+S) Ecrire la regle et la raison dans le document
+[ ] (M+S) Repondre : faut-il vider la corbeille automatiquement ?
+
+
+ETAPE 2 : ALERTES DU TABLEAU DE BORD
+On attend : que le gestionnaire voie tout de suite les problemes.
+[x] Alerte des emprunts en retard, avec icone, texte et lien vers la liste
+[x] Alerte des livres a 0 exemplaire disponible
+[ ] (S) Choisir un seuil de stock bas (exemple : 1 exemplaire ou moins)
+[ ] (S) Afficher l'alerte de stock bas avec ce seuil
+[ ] (S) Lien de l'alerte vers la liste des livres en stock bas (ajouter le filtre)
+[ ] (S) Copier la requete SQL dans le document
+
+
+ETAPE 3 : PREFERENCES
+On attend : que chacun regle l'application et retrouve ses choix partout.
+[x] Activer ou desactiver l'alerte des retards
+[x] Preferences enregistrees dans la base (colonne preferences de users)
+[ ] (S) Choix de la langue : francais + une autre (menu, boutons, titres)
+[ ] (S) Enregistrer la langue avec les autres preferences
+[ ] (M+S) Tester : se deconnecter, changer de navigateur, les choix sont toujours la
+[ ] (M+S) Demander au prof si la colonne suffit ou s'il faut une table a part
+
+
+ETAPE 4 : PERTE DE CONNEXION
+On attend : ne rien perdre si Internet coupe pendant un envoi.
+[ ] (M) Detecter si on est en ligne ou hors ligne
+[ ] (M) Afficher un message clair quand l'envoi echoue
+[ ] (M) Garder ce qui est ecrit dans le formulaire
+[ ] (M) Ajouter un bouton "Reessayer"
+[ ] (M) Ne pas creer un emprunt en double si on reessaie (a verifier cote serveur)
+[ ] (M) Faire le test et expliquer les doublons dans le document
+
+
+ETAPE 5 : CONTROLE QUALITE
+On attend : un projet propre et sans danger.
+[ ] (M) Enlever de Git : cookies.txt, log/emails.log, log/php-errors.log
+[ ] (S) Verifier les droits de chaque page avec les 3 roles
+[ ] (M+S) Recreer la base de zero sans erreur
+[ ] (M+S) Regarder toutes les pages sur telephone et sur ordinateur
+[ ] (M+S) Ecrire dans le README ce qui n'est pas fini
+[ ] (M+S) Ecrire les faiblesses du projet dans le document
+
+
+ETAPE 6 : JALON FINAL
+On attend : une demonstration sans erreur.
+[ ] (M+S) Ecrire la note de recherche avec les sources
+[ ] (M+S) S'entrainer sur les 8 points de la demonstration
+[ ] (M+S) Commit final et mettre son numero dans le document
+
+
+A REMPLIR DANS LE DOCUMENT
+[ ] (M+S) Identite du binome
+[ ] (M+S) Cocher ce qui est deja code, avec la date et qui l'a fait
+[ ] (M+S) Usage de l'IA
+[ ] (M+S) Journal de seance et repartition du travail
+[ ] (M+S) Bilan final
+
+
+ETAPE 6 : JALON FINAL
+On attend : une demonstration sans erreur.
+[ ] (M+S) Ecrire la note de recherche avec les sources
+[ ] (M+S) S'entrainer sur les 8 points de la demonstration
+[ ] (M+S) Commit final et mettre son numero dans le document
+
+
+A REMPLIR DANS LE DOCUMENT
+[ ] (M+S) Identite du binome
+[ ] (M+S) Cocher ce qui est deja code, avec la date et qui l'a fait
+[ ] (M+S) Usage de l'IA
+[ ] (M+S) Journal de seance et repartition du travail
+[ ] (M+S) Bilan final

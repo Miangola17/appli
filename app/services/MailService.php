@@ -89,10 +89,9 @@ class MailService
         
         $subject = "Verification de votre adresse email - Bibliotheque";
         $body = "Bonjour,\n\n" .
-                 "Merci de vous etre inscrit sur notre bibliotheque.\n\n" .
-                 "Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :\n\n" .
+                 "Pour verifier cette adresse e-mail et l'associer a votre compte, cliquez sur le lien ci-dessous :\n\n" .
                  $verifyLink . "\n\n" .
-                 "Ce lien expire dans 24 heures.\n\n" .
+                 "Ce lien expire dans 24 heures. Si vous avez demande un changement d'adresse, celui-ci ne sera applique qu'apres verification.\n\n" .
                  "Cordialement,\n" .
                  "L'equipe de la bibliotheque";
 
