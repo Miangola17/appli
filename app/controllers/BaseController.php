@@ -54,6 +54,29 @@ abstract class BaseController
         return false;
     }
 
+    /** Ce formulaire a deja ete enregistre ? Alors on montre le resultat sans rien recreer */
+    protected function dejaEnvoye(): bool
+    {
+        $numero = $_POST['_envoi'] ?? '';
+        if (!is_string($numero) || !isset($_SESSION['_envois'][$numero])) {
+            return false;
+        }
+        Flash::info('C\'était déjà enregistré : aucun doublon n\'a été créé.');
+        $this->redirect($_SESSION['_envois'][$numero]);
+        return true;
+    }
+
+    /** A appeler apres une creation reussie */
+    protected function retenirEnvoi(string $url): void
+    {
+        $numero = $_POST['_envoi'] ?? '';
+        if (is_string($numero) && $numero !== '') {
+            $_SESSION['_envois'][$numero] = $url;
+            // on garde seulement les 20 derniers
+            $_SESSION['_envois'] = array_slice($_SESSION['_envois'], -20, null, true);
+        }
+    }
+
     /** Controle de role dans le controleur (en plus du middleware de la route) */
     protected function allow(string $minRole, string $message = 'Vous n\'avez pas les droits nécessaires pour cette action.'): bool
     {
