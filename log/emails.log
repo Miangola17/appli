@@ -164,3 +164,17 @@ Si vous n'avez pas demande cette reinitialisation, ignorez cet email.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-11 08:44:59] TO: test@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=635acbb8c70a6caa50d0634df78d1699caf394776412fef225d37682df7a2d4b
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque

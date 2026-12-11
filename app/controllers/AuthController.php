@@ -190,6 +190,19 @@ class AuthController extends BaseController
             return;
         }
         $email = mb_strtolower($data['email']);
+
+        // 3 demandes max en 15 min, on compte meme si l'adresse n'existe pas
+        $duree = $this->security('reset_window');
+        $depuis = date('Y-m-d H:i:s', time() - $duree);
+        $nbDemandes = (int) Db::value('SELECT COUNT(*) FROM reset_requests WHERE email = ? AND date > ?', [$email, $depuis]);
+        if ($nbDemandes >= $this->security('reset_max_requests')) {
+            $minutes = (int) ceil($duree / 60);
+            Form::fail(['email' => $email], [], "Trop de demandes pour cette adresse. Réessayez dans $minutes minutes.");
+            $this->redirect('/mot-de-passe-oublie');
+            return;
+        }
+        Db::insert('reset_requests', ['email' => $email, 'ip' => $_SERVER['REMOTE_ADDR'] ?? '', 'date' => Db::now()]);
+
         $user = Db::one('SELECT id, email FROM users WHERE lower(email) = ? AND actif = 1', [$email]);
         if ($user) {
             $token = $this->createToken((int) $user['id'], 'reset', $this->security('reset_token_lifetime'));
