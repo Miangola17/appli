@@ -13,6 +13,7 @@ $v = fn (string $k) => old($k, $adherent[$k] ?? '');
 
 <form method="post" action="<?= e($action) ?>" class="card form form--narrow" data-submit-once novalidate>
     <?= csrf_field() ?>
+    <?= envoi_field() ?>
     <fieldset>
         <legend>Identité</legend>
         <div class="form__grid">

@@ -52,6 +52,16 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Formulaire envoye par app.js : on donne l'adresse au lieu de rediriger,
+// c'est le navigateur qui change de page
+$app->map('redirect', function (string $url, int $code = 303) use ($app) {
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
+        $app->response()->clearBody()->status(200)->header('X-Redirect', $url)->send();
+        return;
+    }
+    $app->_redirect($url, $code);
+});
+
 // En-tetes de securite sur toutes les reponses
 $app->before('start', function () use ($app) {
     $response = $app->response();

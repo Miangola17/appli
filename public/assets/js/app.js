@@ -15,6 +15,98 @@
     });
   }
 
+  /* --- Envoi d'un formulaire, meme si la connexion coupe --- */
+  var ATTENTE_MAX = 20000; // ms : apres, on considere que l'envoi a echoue
+
+  function bloquer(form) {
+    form.dataset.submitting = '1';
+    form.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (btn) {
+      btn.dataset.texte = btn.textContent;
+      if (btn.dataset.loadingText) btn.textContent = btn.dataset.loadingText;
+      btn.setAttribute('aria-busy', 'true');
+      btn.disabled = true;
+    });
+  }
+
+  function debloquer(form) {
+    delete form.dataset.submitting;
+    form.querySelectorAll('button[aria-busy]').forEach(function (btn) {
+      if (btn.dataset.texte) btn.textContent = btn.dataset.texte;
+      btn.removeAttribute('aria-busy');
+      btn.disabled = false;
+    });
+  }
+
+  function allerVers(adresse) {
+    var url = new URL(adresse, location.href);
+    var memePage = url.pathname === location.pathname && url.search === location.search;
+    location.href = url.href;
+    // Avec juste un #ancre en plus, le navigateur ne recharge pas tout seul
+    if (memePage && url.hash) location.reload();
+  }
+
+  function envoyer(form) {
+    var ancien = form.querySelector('[data-echec]');
+    if (ancien) ancien.remove();
+    var donnees = new FormData(form);
+    var arret = new AbortController();
+    var minuteur = setTimeout(function () { arret.abort(); }, ATTENTE_MAX);
+    bloquer(form);
+
+    fetch(form.getAttribute('action'), {
+      method: 'POST',
+      body: donnees,
+      headers: { 'X-Requested-With': 'fetch' },
+      signal: arret.signal
+    }).then(function (reponse) {
+      var adresse = reponse.headers.get('X-Redirect');
+      if (adresse) {
+        clearTimeout(minuteur);
+        allerVers(adresse);
+        return;
+      }
+      // Pas de redirection : page d'erreur (403, 404, 500), on l'affiche
+      return reponse.text().then(function (html) {
+        clearTimeout(minuteur);
+        document.open();
+        document.write(html);
+        document.close();
+      });
+    }).catch(function () {
+      clearTimeout(minuteur);
+      debloquer(form);
+      afficherEchec(form);
+    });
+  }
+
+  // On reste sur la page : tout ce qui est ecrit dans le formulaire est garde
+  function afficherEchec(form) {
+    var bloc = document.createElement('div');
+    bloc.className = 'flash flash--error echec';
+    bloc.setAttribute('role', 'alert');
+    bloc.setAttribute('data-echec', '');
+    bloc.innerHTML = '<span class="flash__icon" aria-hidden="true">✕</span>' +
+      '<p><strong>Connexion perdue :</strong> l\'envoi n\'a pas abouti. Votre saisie est gardée.</p>' +
+      '<button type="button" class="btn btn--secondary btn--small">Réessayer</button>';
+    var bouton = bloc.querySelector('button');
+    bouton.addEventListener('click', function () { envoyer(form); });
+    form.prepend(bloc);
+    bouton.focus();
+  }
+
+  /* --- En ligne / hors ligne --- */
+  var bandeau = document.createElement('div');
+  bandeau.className = 'hors-ligne';
+  bandeau.setAttribute('role', 'status');
+  document.body.prepend(bandeau);
+
+  function afficherConnexion() {
+    bandeau.textContent = navigator.onLine ? '' : '⚠ Vous êtes hors ligne. Restez sur cette page pour ne pas perdre votre saisie.';
+  }
+  window.addEventListener('online', afficherConnexion);
+  window.addEventListener('offline', afficherConnexion);
+  afficherConnexion();
+
   /* --- Confirmation avant une action sensible (suppression, annulation...) --- */
   document.addEventListener('submit', function (e) {
     var form = e.target;
@@ -23,18 +115,11 @@
       e.stopImmediatePropagation();
       return;
     }
-    // Pas de double envoi : boutons desactives + texte "Enregistrement..."
-    if (form.hasAttribute('data-submit-once') || form.dataset.confirm) {
-      if (form.dataset.submitting === '1') {
-        e.preventDefault();
-        return;
-      }
-      form.dataset.submitting = '1';
-      form.querySelectorAll('button[type="submit"], button:not([type])').forEach(function (btn) {
-        if (btn.dataset.loadingText) btn.textContent = btn.dataset.loadingText;
-        btn.setAttribute('aria-busy', 'true');
-        setTimeout(function () { btn.disabled = true; }, 0);
-      });
+    // Formulaires qui enregistrent : envoyes sans quitter la page
+    if (form.method === 'post' && window.fetch) {
+      e.preventDefault();
+      if (form.dataset.submitting !== '1') envoyer(form);
+      return;
     }
     // Filtres : on retire les champs vides pour garder une URL lisible
     if (form.hasAttribute('data-filters')) {
@@ -49,8 +134,7 @@
   // Bouton "retour" du navigateur : on reactive les formulaires restaures depuis le cache
   window.addEventListener('pageshow', function () {
     document.querySelectorAll('form[data-submitting]').forEach(function (form) {
-      delete form.dataset.submitting;
-      form.querySelectorAll('button').forEach(function (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); });
+      debloquer(form);
     });
     document.querySelectorAll('[data-filters] [disabled]').forEach(function (f) { f.disabled = false; });
   });

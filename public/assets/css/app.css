@@ -425,3 +425,8 @@ html[data-theme="sombre"] .pager__link.is-current { color: #0c1412; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Perte de connexion */
+.hors-ligne { position: sticky; top: 0; z-index: 100; padding: var(--s3) var(--s4); background: var(--c-danger); color: #fff; font-weight: 700; text-align: center; }
+.hors-ligne:empty { display: none; }
+.echec { margin-bottom: var(--s4); align-items: center; }

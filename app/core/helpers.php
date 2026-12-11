@@ -26,6 +26,12 @@ function csrf_field(): string
     return Csrf::field();
 }
 
+/** Numero unique du formulaire, pour ne pas enregistrer deux fois si on reessaie */
+function envoi_field(): string
+{
+    return '<input type="hidden" name="_envoi" value="' . bin2hex(random_bytes(16)) . '">';
+}
+
 /** Valeur saisie precedemment (apres une erreur), sinon valeur par defaut */
 function old(string $key, $default = '')
 {
@@ -122,6 +128,7 @@ function action_label(string $action): string
         'retour' => 'Retour',
         'annulation' => 'Annulation',
         'connexion' => 'Connexion',
+        'connexion_echouee' => 'Connexion échouée',
         'deconnexion' => 'Déconnexion',
         'inscription' => 'Inscription',
         'changement_role' => 'Changement de rôle',
