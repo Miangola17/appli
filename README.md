@@ -32,11 +32,13 @@ Ouvrir http://localhost:8000.
 ```bash
 php database/reset.php           # demande confirmation, efface la base, recharge schema.sql puis seed.sql
 php database/reset.php --force   # sans confirmation
-php database/reset.php --vide    # schéma seul, sans données
+php database/reset.php --vide    # schéma + migrations, sans données
 ```
 
 Le script n'a pas besoin de l'outil `sqlite3`. Les dates du jeu de démonstration sont **relatives au jour du chargement** (`date('now', '-10 days')`) : relancer le script avant une démonstration pour avoir des retards et des périodes réalistes.
 Une base créée avec l'ancien schéma peut être mise à jour sans perte avec `database/migrations/20261208_jetons_type.sql`.
+
+Le script de réinitialisation applique aussi la migration de l'historique des statuts. Pour une base déjà existante, appliquer `sqlite3 storage/database.sqlite < database/migrations/20261211_emprunt_statut_history.sql` avant de relancer l'application. Les statuts antérieurs à cette migration ne sont pas reconstitués.
 
 ## Comptes de démonstration
 

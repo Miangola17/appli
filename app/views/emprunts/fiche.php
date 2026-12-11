@@ -5,6 +5,7 @@
  * @var int $nbRendues
  * @var bool $canManage
  * @var array $historique
+ * @var array $historiqueStatuts
  * @var string $backUrl
  */
 $id = (int) $emprunt['id'];
@@ -95,6 +96,7 @@ $aRendre = array_filter($lignes, fn ($l) => (int) $l['rendu'] === 0);
     <?php endif; ?>
 </section>
 
+<?php Flight::view()->render('emprunts/status_history', ['historiqueStatuts' => $historiqueStatuts]); ?>
 <?php Flight::view()->render('partials/history', ['historique' => $historique]); ?>
 
 <p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>
