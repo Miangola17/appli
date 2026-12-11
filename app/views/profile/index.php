@@ -25,7 +25,7 @@
     <form method="post" action="/verification-email/renvoyer" class="card" data-submit-once>
         <?= csrf_field() ?>
         <h2 class="card__title">Adresse e-mail non vérifiée</h2>
-        <p>Cliquez sur le lien envoyé à <strong><?= e($user['email']) ?></strong>. Il est valable 24 heures.</p>
+        <p>Cliquez sur le lien envoyé à <strong><?= e($user['email']) ?></strong>. Il est valable 24 heures. En attendant, vous pouvez consulter, mais pas enregistrer ni modifier.</p>
         <button type="submit" class="btn btn--secondary" data-loading-text="Envoi…">Renvoyer le lien</button>
     </form>
     <?php endif; ?>

@@ -192,3 +192,17 @@ Ce lien expire dans 24 heures.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-11 10:04:02] TO: lisa@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=3a895405f8765e1084b39b3fa1ea67c579866a1fe523483b49e703f11c059cda
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque

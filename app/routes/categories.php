@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\CategorieController;
+use app\middlewares\EmailVerifieMiddleware;
 use app\middlewares\RoleMiddleware;
 
 /**
@@ -14,7 +15,7 @@ $categories = new CategorieController($app);
 $router->group('/categories', function ($router) use ($categories) {
     $router->get('', [$categories, 'index']);
     $router->get('/@id:[0-9]+', [$categories, 'show']);
-}, [new RoleMiddleware('utilisateur')]);
+}, [new RoleMiddleware('utilisateur'), new EmailVerifieMiddleware()]);
 
 $router->group('/categories', function ($router) use ($categories) {
     $router->get('/nouveau', [$categories, 'create']);
@@ -22,4 +23,4 @@ $router->group('/categories', function ($router) use ($categories) {
     $router->get('/@id:[0-9]+/modifier', [$categories, 'edit']);
     $router->post('/@id:[0-9]+', [$categories, 'update']);
     $router->post('/@id:[0-9]+/supprimer', [$categories, 'delete']);
-}, [new RoleMiddleware('gestionnaire')]);
+}, [new RoleMiddleware('gestionnaire'), new EmailVerifieMiddleware()]);
