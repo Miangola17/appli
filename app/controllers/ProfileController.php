@@ -149,6 +149,7 @@ class ProfileController extends BaseController
             'per_page' => in_array($perPage, ListQuery::PER_PAGE_CHOICES, true) ? $perPage : 25,
             'theme' => in_array($data['theme'] ?? '', ['clair', 'sombre', 'systeme'], true) ? $data['theme'] : 'clair',
             'alerte_retards' => isset($data['alerte_retards']) ? 1 : 0,
+            'language' => in_array($data['language'] ?? '', ['fr', 'en'], true) ? $data['language'] : Auth::preference('language', 'fr'),
         ];
         Db::update('users', ['preferences' => json_encode($prefs), 'updated_at' => Db::now()], 'id = ?', [Auth::id()]);
         Flash::success('Préférences enregistrées.');

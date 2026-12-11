@@ -9,7 +9,7 @@ $tabs = ['' => 'Tout', 'adherent' => 'Adhérents', 'livre' => 'Livres', 'categor
 ?>
 <div class="page-head">
     <div>
-        <h1>Corbeille</h1>
+        <h1><?= tr('Corbeille') ?></h1>
         <p class="page-head__sub">Éléments supprimés : ils n'apparaissent plus dans les listes mais peuvent être restaurés.<?= can('administrateur') ? ' La suppression définitive est irréversible.' : ' Seul un administrateur peut les supprimer définitivement.' ?></p>
     </div>
 </div>
@@ -27,8 +27,8 @@ $tabs = ['' => 'Tout', 'adherent' => 'Adhérents', 'livre' => 'Livres', 'categor
     </div>
     <?php if ($type): ?><input type="hidden" name="type" value="<?= e($type) ?>"><?php endif; ?>
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Rechercher</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Rechercher') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 
@@ -54,14 +54,14 @@ $tabs = ['' => 'Tout', 'adherent' => 'Adhérents', 'livre' => 'Livres', 'categor
                             <?= csrf_field() ?>
                             <input type="hidden" name="type" value="<?= e($item['type']) ?>">
                             <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                            <button type="submit" class="btn btn--small btn--secondary">↺ Restaurer</button>
+                            <button type="submit" class="btn btn--small btn--secondary">↺ <?= tr('Restaurer') ?></button>
                         </form>
                         <?php if (can('administrateur')): ?>
                             <form method="post" action="/corbeille/supprimer" data-confirm="Supprimer définitivement « <?= e($item['libelle']) ?> » ? Cette action est irréversible.">
                                 <?= csrf_field() ?>
                                 <input type="hidden" name="type" value="<?= e($item['type']) ?>">
                                 <input type="hidden" name="id" value="<?= (int) $item['id'] ?>">
-                                <button type="submit" class="btn btn--small btn--danger-ghost">Supprimer définitivement</button>
+                                <button type="submit" class="btn btn--small btn--danger-ghost"><?= tr('Supprimer définitivement') ?></button>
                             </form>
                         <?php endif; ?>
                     </td>

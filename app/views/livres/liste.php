@@ -10,11 +10,11 @@
 ?>
 <div class="page-head">
     <div>
-        <h1>Livres</h1>
+        <h1><?= tr('Livres') ?></h1>
         <p class="page-head__sub">Catalogue et exemplaires disponibles.</p>
     </div>
     <?php if (can('gestionnaire')): ?>
-        <div class="page-head__actions"><a class="btn btn--primary" href="/livres/nouveau">＋ Ajouter un livre</a></div>
+        <div class="page-head__actions"><a class="btn btn--primary" href="/livres/nouveau">＋ <?= tr('Ajouter un livre') ?></a></div>
     <?php endif; ?>
 </div>
 
@@ -44,8 +44,8 @@
     <input type="hidden" name="tri" value="<?= e($list->sort()) ?>">
     <input type="hidden" name="ordre" value="<?= e($list->direction()) ?>">
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Filtrer</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Filtrer') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 

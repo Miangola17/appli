@@ -17,13 +17,13 @@ $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
     </div>
     <div class="page-head__actions">
         <?php if ((int) $livre['nb_disponibles'] > 0): ?>
-            <a class="btn btn--primary" href="/emprunts/nouveau?livre=<?= $id ?>">＋ Prêter ce livre</a>
+            <a class="btn btn--primary" href="/emprunts/nouveau?livre=<?= $id ?>">＋ <?= tr('Prêter ce livre') ?></a>
         <?php endif; ?>
         <?php if (can('gestionnaire')): ?>
-            <a class="btn btn--secondary" href="/livres/<?= $id ?>/modifier">Modifier</a>
+            <a class="btn btn--secondary" href="/livres/<?= $id ?>/modifier"><?= tr('Modifier') ?></a>
             <form method="post" action="/livres/<?= $id ?>/supprimer" data-confirm="Mettre « <?= e($livre['titre']) ?> » à la corbeille ? Les emprunts passés resteront lisibles.">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn--danger-ghost"<?= $empruntes > 0 ? ' disabled title="Impossible : des exemplaires sont empruntés"' : '' ?>>Supprimer</button>
+                <button type="submit" class="btn btn--danger-ghost"<?= $empruntes > 0 ? ' disabled title="Impossible : des exemplaires sont empruntés"' : '' ?>><?= tr('Supprimer') ?></button>
             </form>
         <?php endif; ?>
     </div>
@@ -31,7 +31,7 @@ $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
 
 <div class="grid grid--2">
     <section class="card">
-        <h2 class="card__title">Informations</h2>
+        <h2 class="card__title"><?= tr('Informations') ?></h2>
         <dl class="details">
             <dt>Catégorie</dt><dd><?php if ($livre['categorie_nom'] && !$livre['categorie_supprimee']): ?><a href="/categories/<?= (int) $livre['categorie_id'] ?>"><?= e($livre['categorie_nom']) ?></a><?php else: ?><?= e($livre['categorie_nom'] ?? '—') ?><?php endif; ?></dd>
             <dt>Éditeur</dt><dd><?= e($livre['editeur'] ?: '—') ?></dd>
@@ -41,7 +41,7 @@ $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
         </dl>
     </section>
     <section class="card">
-        <h2 class="card__title">Exemplaires</h2>
+        <h2 class="card__title"><?= tr('Exemplaires') ?></h2>
         <div class="mini-stats">
             <div><strong><?= (int) $livre['nb_disponibles'] ?></strong><span>disponible(s)</span></div>
             <div><strong><?= $empruntes ?></strong><span>emprunté(s)</span></div>
@@ -53,7 +53,7 @@ $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
 </div>
 
 <section class="card card--flush">
-    <h2 class="card__title card__title--pad">Exemplaires actuellement empruntés</h2>
+    <h2 class="card__title card__title--pad"><?= tr('Exemplaires actuellement empruntés') ?></h2>
     <?php if (!$empruntsEnCours): ?>
         <p class="muted pad">Aucun exemplaire n'est emprunté en ce moment.</p>
     <?php else: ?>
@@ -76,4 +76,4 @@ $empruntes = (int) $livre['nb_exemplaires'] - (int) $livre['nb_disponibles'];
 
 <?php if (can('gestionnaire')) Flight::view()->render('partials/history', ['historique' => $historique]); ?>
 
-<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>
+<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ <?= tr('Retour à la liste') ?></a></p>

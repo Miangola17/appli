@@ -1,6 +1,6 @@
 <div class="auth">
     <div class="auth__card card">
-        <h1>Connexion</h1>
+        <h1><?= tr('Connexion') ?></h1>
         <p class="muted">Accédez à votre espace de travail.</p>
         <form method="post" action="/connexion" class="form" data-submit-once novalidate>
             <?= csrf_field() ?>
@@ -14,8 +14,8 @@
                 <input type="password" id="password" name="password" autocomplete="current-password" required<?= field_attrs('password') ?>>
                 <?= field_message('password') ?>
             </div>
-            <button type="submit" class="btn btn--primary btn--block" data-loading-text="Connexion…">Se connecter</button>
+            <button type="submit" class="btn btn--primary btn--block" data-loading-text="<?= e(tr('Connexion…')) ?>"><?= tr('Se connecter') ?></button>
         </form>
-        <p class="auth__alt">Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
+        <p class="auth__alt">Pas encore de compte ? <a href="/inscription"><?= tr('Créer un compte') ?></a></p>
     </div>
 </div>

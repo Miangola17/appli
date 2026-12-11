@@ -12,7 +12,7 @@ $me = Auth::id();
 ?>
 <div class="page-head">
     <div>
-        <h1>Comptes du personnel</h1>
+        <h1><?= tr('Comptes du personnel') ?></h1>
         <p class="page-head__sub">Attribuez les rôles et désactivez les comptes qui ne doivent plus se connecter.</p>
     </div>
 </div>
@@ -40,8 +40,8 @@ $me = Auth::id();
         </select>
     </div>
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Filtrer</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Filtrer') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 
@@ -76,7 +76,7 @@ $me = Auth::id();
                                         <option value="<?= e($k) ?>"<?= $u['role'] === $k ? ' selected' : '' ?>><?= e($label) ?></option>
                                     <?php endforeach; ?>
                                 </select>
-                                <noscript><button class="btn btn--small" type="submit">OK</button></noscript>
+                                <noscript><button class="btn btn--small" type="submit"><?= tr('OK') ?></button></noscript>
                             </form>
                         <?php endif; ?>
                     </td>
@@ -87,7 +87,7 @@ $me = Auth::id();
                         <?php if (!$self): ?>
                             <form method="post" action="/admin/utilisateurs/<?= (int) $u['id'] ?>/activation" data-confirm="<?= (int) $u['actif'] ? 'Désactiver le compte de ' . e($u['nom']) . ' ? Cette personne ne pourra plus se connecter.' : 'Réactiver le compte de ' . e($u['nom']) . ' ?' ?>">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="btn btn--small <?= (int) $u['actif'] ? 'btn--danger-ghost' : 'btn--secondary' ?>"><?= (int) $u['actif'] ? 'Désactiver' : 'Réactiver' ?></button>
+                                <button type="submit" class="btn btn--small <?= (int) $u['actif'] ? 'btn--danger-ghost' : 'btn--secondary' ?>"><?= tr((int) $u['actif'] ? 'Désactiver' : 'Réactiver') ?></button>
                             </form>
                         <?php endif; ?>
                     </td>

@@ -113,9 +113,13 @@ class Auth
 
     public static function decodePreferences(?string $json): array
     {
-        $defaults = ['per_page' => 25, 'theme' => 'clair', 'alerte_retards' => 1];
+        $defaults = ['per_page' => 25, 'theme' => 'clair', 'alerte_retards' => 1, 'language' => 'fr'];
         $prefs = $json ? (json_decode($json, true) ?: []) : [];
-        return array_merge($defaults, array_intersect_key($prefs, $defaults));
+        $prefs = array_merge($defaults, array_intersect_key($prefs, $defaults));
+        if (!in_array($prefs['language'], ['fr', 'en'], true)) {
+            $prefs['language'] = 'fr';
+        }
+        return $prefs;
     }
 
     public static function roleLabel(?string $role): string
