@@ -7,6 +7,7 @@
  * @var string $calculeLe
  * @var array $etat
  * @var array $stock
+ * @var int $seuilStockBas
  * @var int $empruntsPeriode
  * @var int $nouveauxAdherents
  * @var array $evolution
@@ -133,6 +134,12 @@ $q = fn (array $p) => '?' . http_build_query($p);
             <a class="btn btn--secondary btn--small" href="/livres?disponibilite=indisponible">Voir ces livres</a>
         <?php else: ?>
             <p class="muted">✓ Tous les titres ont au moins un exemplaire disponible.</p>
+        <?php endif; ?>
+        <?php if ((int) $stock['titres_stock_bas'] > 0): ?>
+            <p><span class="badge badge--warning">⚠ <?= (int) $stock['titres_stock_bas'] ?> titre(s)</span> ont un stock bas (<?= $seuilStockBas ?> exemplaire disponible ou moins; hors titres à 0).</p>
+            <a class="btn btn--secondary btn--small" href="/livres?disponibilite=stock_bas">Voir les livres en stock bas</a>
+        <?php else: ?>
+            <p class="muted">✓ Aucun livre en stock bas (seuil : <?= $seuilStockBas ?> exemplaire disponible ou moins).</p>
         <?php endif; ?>
         <div class="progress" role="img" aria-label="<?= $tauxDispo ?> % des exemplaires sont disponibles">
             <span style="--w: <?= $tauxDispo ?>%"></span>

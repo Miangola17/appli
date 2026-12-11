@@ -38,6 +38,7 @@
             <option value="">Tous</option>
             <option value="disponible"<?= $dispo === 'disponible' ? ' selected' : '' ?>>Disponible</option>
             <option value="indisponible"<?= $dispo === 'indisponible' ? ' selected' : '' ?>>Aucun exemplaire disponible</option>
+            <option value="stock_bas"<?= $dispo === 'stock_bas' ? ' selected' : '' ?>>Stock bas (<?= \app\models\Livre::SEUIL_STOCK_BAS ?> disponible)</option>
         </select>
     </div>
     <input type="hidden" name="tri" value="<?= e($list->sort()) ?>">
