@@ -1,6 +1,7 @@
 <?php
 
 use app\controllers\AdherentController;
+use app\middlewares\EmailVerifieMiddleware;
 use app\middlewares\RoleMiddleware;
 
 /**
@@ -19,4 +20,4 @@ $router->group('/adherents', function ($router) use ($adherents) {
     $router->get('/@id:[0-9]+/modifier', [$adherents, 'edit']);
     $router->post('/@id:[0-9]+', [$adherents, 'update']);
     $router->post('/@id:[0-9]+/supprimer', [$adherents, 'delete']);
-}, [new RoleMiddleware('utilisateur')]);
+}, [new RoleMiddleware('utilisateur'), new EmailVerifieMiddleware()]);

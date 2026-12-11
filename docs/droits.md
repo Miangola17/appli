@@ -31,5 +31,6 @@ Hiérarchie : Bibliothécaire < Gestionnaire < Administrateur. Une inscription d
 
 Règles :
 - Un emprunt d'un autre bibliothécaire répond **404** (on ne révèle pas son existence) ; une action interdite répond **403** avec un message clair.
+- Un compte dont l'adresse e-mail n'est pas vérifiée peut consulter, mais pas enregistrer ni modifier (`EmailVerifieMiddleware`). Son profil reste accessible.
 - Le menu n'affiche que les écrans autorisés, mais chaque route revérifie le droit côté serveur (tester les URL directes).
 - L'administrateur ne peut ni changer son propre rôle ni désactiver son propre compte.

@@ -1,7 +1,6 @@
 <div class="auth">
     <div class="auth__card card">
         <h1>Créer un compte</h1>
-        <p class="muted">Le compte créé a le rôle <strong>Bibliothécaire</strong>. Un administrateur peut ensuite l'élever.</p>
         <form method="post" action="/inscription" class="form" data-submit-once novalidate>
             <?= csrf_field() ?>
             <div class="field">
@@ -17,7 +16,7 @@
             <div class="field">
                 <label for="password">Mot de passe</label>
                 <input type="password" id="password" name="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="pwd-help"<?= field_attrs('password') ?>>
-                <p class="field__help" id="pwd-help">8 caractères minimum. Une phrase de passe est plus sûre et plus facile à retenir.</p>
+                <p class="field__help" id="pwd-help">8 caractères minimum.</p>
                 <?= field_message('password') ?>
             </div>
             <div class="field">
