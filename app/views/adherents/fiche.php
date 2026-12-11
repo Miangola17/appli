@@ -14,12 +14,12 @@ $id = (int) $adherent['id'];
         <h1><?= e($adherent['prenom']) ?> <?= e($adherent['nom']) ?></h1>
     </div>
     <div class="page-head__actions">
-        <a class="btn btn--primary" href="/emprunts/nouveau?adherent=<?= $id ?>">＋ Nouvel emprunt</a>
-        <a class="btn btn--secondary" href="/adherents/<?= $id ?>/modifier">Modifier</a>
+        <a class="btn btn--primary" href="/emprunts/nouveau?adherent=<?= $id ?>">＋ <?= tr('Nouvel emprunt') ?></a>
+        <a class="btn btn--secondary" href="/adherents/<?= $id ?>/modifier"><?= tr('Modifier') ?></a>
         <?php if (can('gestionnaire')): ?>
             <form method="post" action="/adherents/<?= $id ?>/supprimer" data-confirm="Mettre <?= e($adherent['prenom'] . ' ' . $adherent['nom']) ?> à la corbeille ? Son historique d'emprunts sera conservé et il pourra être restauré.">
                 <?= csrf_field() ?>
-                <button type="submit" class="btn btn--danger-ghost"<?= $enCours ? ' disabled title="Impossible : emprunts en cours"' : '' ?>>Supprimer</button>
+                <button type="submit" class="btn btn--danger-ghost"<?= $enCours ? ' disabled title="Impossible : emprunts en cours"' : '' ?>><?= tr('Supprimer') ?></button>
             </form>
         <?php endif; ?>
     </div>
@@ -27,7 +27,7 @@ $id = (int) $adherent['id'];
 
 <div class="grid grid--2">
     <section class="card">
-        <h2 class="card__title">Coordonnées</h2>
+        <h2 class="card__title"><?= tr('Coordonnées') ?></h2>
         <dl class="details">
             <dt>E-mail</dt><dd><?= $adherent['email'] ? '<a href="mailto:' . e($adherent['email']) . '">' . e($adherent['email']) . '</a>' : '—' ?></dd>
             <dt>Téléphone</dt><dd><?= $adherent['telephone'] ? '<a href="tel:' . e(preg_replace('/[^0-9+]/', '', $adherent['telephone'])) . '">' . e($adherent['telephone']) . '</a>' : '—' ?></dd>
@@ -36,7 +36,7 @@ $id = (int) $adherent['id'];
         </dl>
     </section>
     <section class="card">
-        <h2 class="card__title">En bref</h2>
+        <h2 class="card__title"><?= tr('En bref') ?></h2>
         <div class="mini-stats">
             <div><strong><?= count($enCours) ?></strong><span>emprunt(s) en cours</span></div>
             <div><strong><?= count(array_filter($enCours, fn ($e) => $e['en_retard'])) ?></strong><span>en retard</span></div>
@@ -46,7 +46,7 @@ $id = (int) $adherent['id'];
 </div>
 
 <section class="card card--flush">
-    <h2 class="card__title card__title--pad">Emprunts en cours</h2>
+    <h2 class="card__title card__title--pad"><?= tr('Emprunts en cours') ?></h2>
     <?php if (!$enCours): ?>
         <p class="muted pad">Aucun emprunt en cours.</p>
     <?php else: ?>
@@ -68,7 +68,7 @@ $id = (int) $adherent['id'];
 </section>
 
 <section class="card card--flush">
-    <h2 class="card__title card__title--pad">Historique des emprunts</h2>
+    <h2 class="card__title card__title--pad"><?= tr('Historique des emprunts') ?></h2>
     <?php if (!$passes): ?>
         <p class="muted pad">Aucun emprunt terminé.</p>
     <?php else: ?>
@@ -91,4 +91,4 @@ $id = (int) $adherent['id'];
 
 <?php if (can('gestionnaire')) Flight::view()->render('partials/history', ['historique' => $historique]); ?>
 
-<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ Retour à la liste</a></p>
+<p><a class="btn btn--ghost" href="<?= e($backUrl) ?>">‹ <?= tr('Retour à la liste') ?></a></p>

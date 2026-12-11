@@ -4,6 +4,7 @@ namespace app\controllers;
 
 use app\core\Db;
 use app\models\Emprunt;
+use app\models\Livre;
 
 /**
  * DashboardController - tableau de bord du gestionnaire.
@@ -40,8 +41,10 @@ class DashboardController extends BaseController
         );
         $stock = Db::one(
             'SELECT COALESCE(SUM(nb_exemplaires), 0) AS exemplaires, COALESCE(SUM(nb_disponibles), 0) AS disponibles,
-                    COUNT(CASE WHEN nb_disponibles = 0 THEN 1 END) AS titres_indisponibles
-             FROM livres WHERE deleted_at IS NULL'
+                    COUNT(CASE WHEN nb_disponibles = 0 THEN 1 END) AS titres_indisponibles,
+                    COUNT(CASE WHEN nb_disponibles > 0 AND nb_disponibles <= ? THEN 1 END) AS titres_stock_bas
+             FROM livres WHERE deleted_at IS NULL',
+            [Livre::SEUIL_STOCK_BAS]
         );
         // Activite sur la periode choisie
         $empruntsPeriode = (int) Db::value(
@@ -95,6 +98,7 @@ class DashboardController extends BaseController
             'calculeLe' => date('d/m/Y à H:i'),
             'etat' => $etat,
             'stock' => $stock,
+            'seuilStockBas' => Livre::SEUIL_STOCK_BAS,
             'empruntsPeriode' => $empruntsPeriode,
             'nouveauxAdherents' => $nouveauxAdherents,
             'evolution' => $evolution,

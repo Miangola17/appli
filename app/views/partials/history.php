@@ -7,7 +7,7 @@
 use app\models\AuditLog;
 ?>
 <section class="card">
-    <h2 class="card__title">Historique</h2>
+    <h2 class="card__title"><?= tr('Historique') ?></h2>
     <?php if (!$historique): ?>
         <p class="muted">Aucune action enregistrée pour cet élément.</p>
     <?php else: ?>

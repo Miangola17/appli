@@ -113,3 +113,39 @@ public/          index.php, assets/css/app.css, assets/js/app.js
 ## Mode démonstration
 
 Dans `.env`, `APP_DEBUG=false` : aucune trace technique n'est affichée (page 500 générique), les détails sont dans `log/php-errors.log`. `APP_DEBUG=true` active Tracy pour le développement.
+
+---
+
+## Fonctionnalités non terminées (partie 2)
+
+### Étape 1 : Corbeille et restauration
+- [x] Écran de la corbeille
+- [x] Restauration d'un élément
+- [x] Suppression définitive (administrateur uniquement)
+- [x] Restauration et suppression écrites dans le journal
+- [x] Règle pour les données liées (restaurer la catégorie avant le livre, l'adhérent avant l'emprunt)
+- [ ] Documentation de la règle et justification dans le document d'avancement
+- [ ] Réponse à la question : faut-il vider la corbeille automatiquement ?
+
+### Étape 2 : Alertes du tableau de bord
+- [x] Alerte des emprunts en retard (avec icône, texte et lien)
+- [x] Alerte des livres à 0 exemplaire disponible
+- [ ] Choix d'un seuil de stock bas (ex: 1 exemplaire ou moins)
+- [ ] Affichage de l'alerte de stock bas avec ce seuil
+- [ ] Lien de l'alerte vers la liste des livres en stock bas
+- [ ] Requête SQL de l'alerte à copier dans le document
+
+### Étape 3 : Préférences de l'utilisateur
+- [x] Activation/désactivation de l'alerte des retards
+- [x] Préférences enregistrées dans la base (colonne `preferences` de `users`)
+- [ ] Choix de la langue (français + une autre langue)
+- [ ] Enregistrement de la langue avec les autres préférences
+- [ ] Test de persistance après déconnexion et changement de navigateur
+- [ ] Validation de la structure (colonne vs table séparée)
+
+### Étape 5 : Contrôle qualité final
+- [ ] Vérification des droits sur chaque page avec les 3 rôles
+- [x] Base SQLite recréée de zéro sans erreur
+- [ ] Test des parcours sur téléphone et ordinateur
+- [x] Liste des fonctions non terminées dans le README
+- [ ] Faiblesses du projet documentées

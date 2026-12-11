@@ -6,3 +6,6 @@ composer.lock
 .runway-creds.json
 .env
 storage/
+cookies.txt
+log/emails.log
+log/php-errors.log

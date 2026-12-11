@@ -126,7 +126,7 @@ class AdherentController extends BaseController
 
     public function store(): void
     {
-        if (!$this->csrfOk('/adherents/nouveau')) {
+        if (!$this->csrfOk('/adherents/nouveau') || $this->dejaEnvoye()) {
             return;
         }
         $data = $this->input();
@@ -140,6 +140,7 @@ class AdherentController extends BaseController
         $id = Db::insert('adherents', $this->fields($data) + ['created_at' => $now, 'updated_at' => $now]);
         AuditLog::log('creation', 'adherent', $id, ['numero_carte' => $data['numero_carte'], 'nom' => $data['prenom'] . ' ' . $data['nom']]);
         Flash::success('Adhérent « ' . $data['prenom'] . ' ' . $data['nom'] . ' » enregistré.');
+        $this->retenirEnvoi('/adherents/' . $id);
         $this->redirect('/adherents/' . $id);
     }
 

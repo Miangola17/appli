@@ -7,11 +7,11 @@
 ?>
 <div class="page-head">
     <div>
-        <h1>Catégories</h1>
+        <h1><?= tr('Catégories') ?></h1>
         <p class="page-head__sub">Genres utilisés pour classer les livres du catalogue.</p>
     </div>
     <?php if (can('gestionnaire')): ?>
-        <div class="page-head__actions"><a class="btn btn--primary" href="/categories/nouveau">＋ Nouvelle catégorie</a></div>
+        <div class="page-head__actions"><a class="btn btn--primary" href="/categories/nouveau">＋ <?= tr('Nouvelle catégorie') ?></a></div>
     <?php endif; ?>
 </div>
 
@@ -23,8 +23,8 @@
     <input type="hidden" name="tri" value="<?= e($list->sort()) ?>">
     <input type="hidden" name="ordre" value="<?= e($list->direction()) ?>">
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Rechercher</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Rechercher') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 

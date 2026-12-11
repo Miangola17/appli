@@ -17,7 +17,7 @@ $urls = ['adherent' => '/adherents/', 'livre' => '/livres/', 'categorie' => '/ca
 ?>
 <div class="page-head">
     <div>
-        <h1>Journal des actions</h1>
+        <h1><?= tr('Journal des actions') ?></h1>
         <p class="page-head__sub">Qui a fait quoi, et quand. Lecture seule.</p>
     </div>
 </div>
@@ -53,8 +53,8 @@ $urls = ['adherent' => '/adherents/', 'livre' => '/livres/', 'categorie' => '/ca
     <div class="field"><label for="du">Du</label><input type="date" id="du" name="du" value="<?= e($du) ?>"></div>
     <div class="field"><label for="au">Au</label><input type="date" id="au" name="au" value="<?= e($au) ?>"></div>
     <div class="filters__actions">
-        <button type="submit" class="btn btn--secondary">Filtrer</button>
-        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>">Réinitialiser</a><?php endif; ?>
+        <button type="submit" class="btn btn--secondary"><?= tr('Filtrer') ?></button>
+        <?php if ($filtered): ?><a class="btn btn--ghost" href="<?= e($list->resetUrl()) ?>"><?= tr('Réinitialiser') ?></a><?php endif; ?>
     </div>
 </form>
 

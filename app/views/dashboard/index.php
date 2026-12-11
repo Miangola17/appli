@@ -7,6 +7,7 @@
  * @var string $calculeLe
  * @var array $etat
  * @var array $stock
+ * @var int $seuilStockBas
  * @var int $empruntsPeriode
  * @var int $nouveauxAdherents
  * @var array $evolution
@@ -22,11 +23,11 @@ $q = fn (array $p) => '?' . http_build_query($p);
 ?>
 <div class="page-head">
     <div>
-        <h1>Tableau de bord</h1>
+        <h1><?= tr('Tableau de bord') ?></h1>
     </div>
     <div class="page-head__actions">
-        <a class="btn btn--primary" href="/emprunts/nouveau">＋ Nouvel emprunt</a>
-        <a class="btn btn--secondary" href="/livres/nouveau">＋ Ajouter un livre</a>
+        <a class="btn btn--primary" href="/emprunts/nouveau">＋ <?= tr('Nouvel emprunt') ?></a>
+        <a class="btn btn--secondary" href="/livres/nouveau">＋ <?= tr('Ajouter un livre') ?></a>
     </div>
 </div>
 
@@ -67,7 +68,7 @@ $q = fn (array $p) => '?' . http_build_query($p);
 
 <div class="grid grid--dash">
     <section class="card">
-        <h2 class="card__title">Emprunts par <?= $parJour ? 'jour' : 'mois' ?></h2>
+        <h2 class="card__title"><?= tr('Emprunts par') ?> <?= tr($parJour ? 'jour' : 'mois') ?></h2>
         <p class="muted small"><?= e($libellePeriode) ?> · nombre d'emprunts enregistrés (date d'emprunt).</p>
         <?php if (array_sum(array_column($evolution, 'total')) === 0): ?>
             <p class="empty empty--small">Aucun emprunt sur cette période.</p>
@@ -88,7 +89,7 @@ $q = fn (array $p) => '?' . http_build_query($p);
     </section>
 
     <section class="card">
-        <h2 class="card__title">Livres empruntés par catégorie</h2>
+        <h2 class="card__title"><?= tr('Livres empruntés par catégorie') ?></h2>
         <p class="muted small"><?= e($libellePeriode) ?> · nombre d'exemplaires prêtés (hors emprunts annulés).</p>
         <?php if (!$parCategorie): ?>
             <p class="empty empty--small">Aucun prêt sur cette période.</p>
@@ -109,7 +110,7 @@ $q = fn (array $p) => '?' . http_build_query($p);
 <div class="grid grid--2">
     <section class="card card--flush">
         <div class="card__head">
-            <h2 class="card__title">⚠ Retards les plus anciens</h2>
+            <h2 class="card__title">⚠ <?= tr('Retards les plus anciens') ?></h2>
             <?php if ((int) $etat['en_retard'] > 0): ?><a href="/emprunts?statut=en_retard&amp;tri=retour&amp;ordre=asc">Tout voir ›</a><?php endif; ?>
         </div>
         <?php if (!$retards): ?>
@@ -127,12 +128,18 @@ $q = fn (array $p) => '?' . http_build_query($p);
         <?php endif; ?>
     </section>
     <section class="card">
-        <h2 class="card__title">Stock</h2>
+        <h2 class="card__title"><?= tr('Stock') ?></h2>
         <?php if ((int) $stock['titres_indisponibles'] > 0): ?>
             <p><span class="badge badge--warning">! <?= (int) $stock['titres_indisponibles'] ?> titre(s)</span> n'ont plus aucun exemplaire disponible.</p>
-            <a class="btn btn--secondary btn--small" href="/livres?disponibilite=indisponible">Voir ces livres</a>
+            <a class="btn btn--secondary btn--small" href="/livres?disponibilite=indisponible"><?= tr('Voir ces livres') ?></a>
         <?php else: ?>
             <p class="muted">✓ Tous les titres ont au moins un exemplaire disponible.</p>
+        <?php endif; ?>
+        <?php if ((int) $stock['titres_stock_bas'] > 0): ?>
+            <p><span class="badge badge--warning">⚠ <?= (int) $stock['titres_stock_bas'] ?> titre(s)</span> ont un stock bas (<?= $seuilStockBas ?> exemplaire disponible ou moins; hors titres à 0).</p>
+            <a class="btn btn--secondary btn--small" href="/livres?disponibilite=stock_bas"><?= tr('Voir les livres en stock bas') ?></a>
+        <?php else: ?>
+            <p class="muted">✓ Aucun livre en stock bas (seuil : <?= $seuilStockBas ?> exemplaire disponible ou moins).</p>
         <?php endif; ?>
         <div class="progress" role="img" aria-label="<?= $tauxDispo ?> % des exemplaires sont disponibles">
             <span style="--w: <?= $tauxDispo ?>%"></span>

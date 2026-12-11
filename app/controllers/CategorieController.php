@@ -89,7 +89,7 @@ class CategorieController extends BaseController
 
     public function store(): void
     {
-        if (!$this->allow('gestionnaire') || !$this->csrfOk('/categories/nouveau')) {
+        if (!$this->allow('gestionnaire') || !$this->csrfOk('/categories/nouveau') || $this->dejaEnvoye()) {
             return;
         }
         $data = $this->input();
@@ -108,6 +108,7 @@ class CategorieController extends BaseController
         ]);
         AuditLog::log('creation', 'categorie', $id, ['nom' => $data['nom']]);
         Flash::success('Catégorie « ' . $data['nom'] . ' » créée.');
+        $this->retenirEnvoi('/categories/' . $id);
         $this->redirect('/categories/' . $id);
     }
 

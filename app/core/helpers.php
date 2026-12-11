@@ -7,6 +7,7 @@
 use app\core\Auth;
 use app\core\Csrf;
 use app\core\Form;
+use app\core\I18n;
 
 /** Echappement HTML : tout affichage de donnee passe par e() */
 function e($value): string
@@ -14,10 +15,21 @@ function e($value): string
     return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function tr(string $text): string
+{
+    return I18n::translate($text);
+}
+
 /** Champ cache contenant le jeton CSRF */
 function csrf_field(): string
 {
     return Csrf::field();
+}
+
+/** Numero unique du formulaire, pour ne pas enregistrer deux fois si on reessaie */
+function envoi_field(): string
+{
+    return '<input type="hidden" name="_envoi" value="' . bin2hex(random_bytes(16)) . '">';
 }
 
 /** Valeur saisie precedemment (apres une erreur), sinon valeur par defaut */
@@ -116,6 +128,7 @@ function action_label(string $action): string
         'retour' => 'Retour',
         'annulation' => 'Annulation',
         'connexion' => 'Connexion',
+        'connexion_echouee' => 'Connexion échouée',
         'deconnexion' => 'Déconnexion',
         'inscription' => 'Inscription',
         'changement_role' => 'Changement de rôle',
