@@ -10,7 +10,6 @@
 <div class="page-head">
     <div>
         <h1><?= tr('Profil et paramètres') ?></h1>
-        <p class="page-head__sub">Rôle : <strong><?= e(role_label($user['role'])) ?></strong> · compte créé le <?= date_fr($user['created_at']) ?>. Le rôle ne peut être modifié que par un administrateur.</p>
     </div>
 </div>
 
