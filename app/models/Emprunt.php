@@ -98,6 +98,7 @@ class Emprunt
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+            EmpruntStatutHistory::record($id, null, 'en_cours', $now);
             foreach ($lignes as $livreId => $quantite) {
                 $updated = Db::exec(
                     'UPDATE livres SET nb_disponibles = nb_disponibles - ?, updated_at = ?
@@ -130,6 +131,7 @@ class Emprunt
     {
         return Db::transaction(function () use ($empruntId, $ligneIds) {
             $now = Db::now();
+            $ancienStatut = Db::value('SELECT statut FROM emprunts WHERE id = ?', [$empruntId]);
             $count = 0;
             foreach (self::lignes($empruntId) as $ligne) {
                 if ((int) $ligne['rendu'] === 1 || !in_array((int) $ligne['id'], $ligneIds, true)) {
@@ -145,6 +147,9 @@ class Emprunt
             $restant = (int) Db::value('SELECT COUNT(*) FROM lignes_emprunt WHERE emprunt_id = ? AND rendu = 0', [$empruntId]);
             if ($restant === 0) {
                 Db::update('emprunts', ['statut' => 'rendu', 'date_retour_effective' => Db::today(), 'updated_at' => $now], 'id = ?', [$empruntId]);
+                if ($ancienStatut !== null && $ancienStatut !== 'rendu') {
+                    EmpruntStatutHistory::record($empruntId, (string) $ancienStatut, 'rendu', $now);
+                }
             } else {
                 Db::update('emprunts', ['updated_at' => $now], 'id = ?', [$empruntId]);
             }
@@ -157,6 +162,7 @@ class Emprunt
     {
         Db::transaction(function () use ($empruntId) {
             $now = Db::now();
+            $ancienStatut = Db::value('SELECT statut FROM emprunts WHERE id = ?', [$empruntId]);
             foreach (self::lignes($empruntId) as $ligne) {
                 if ((int) $ligne['rendu'] === 0) {
                     Db::exec(
@@ -166,6 +172,9 @@ class Emprunt
                 }
             }
             Db::update('emprunts', ['statut' => 'annule', 'updated_at' => $now], 'id = ?', [$empruntId]);
+            if ($ancienStatut !== null && $ancienStatut !== 'annule') {
+                EmpruntStatutHistory::record($empruntId, (string) $ancienStatut, 'annule', $now);
+            }
         });
     }
 

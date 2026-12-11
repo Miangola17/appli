@@ -178,6 +178,36 @@ Ce lien expire dans 24 heures.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-11 09:20:27] TO: todisoaasandria@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=931052f66ba975d44723e1fa3654fbe3d5bab1efbfccdc7fff0c550c3cbdb323
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque
+[2026-12-11 09:20:47] TO: todisoaasandria@gmail.com | SUBJECT: Reinitialisation de votre mot de passe - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Vous avez demande la reinitialisation de votre mot de passe.
+
+Cliquez sur le lien ci-dessous pour reinitialiser votre mot de passe :
+
+http://localhost:8000/reinitialisation-mot-de-passe?token=86cdff7dcdf1594cc05832ac3f366b037079778495804ea376545d4ef3e4d413
+
+Ce lien expire dans 1 heure.
+
+Si vous n'avez pas demande cette reinitialisation, ignorez cet email.
+
+Cordialement,
+L'equipe de la bibliotheque
 [2026-12-11 09:54:50] TO: mia@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
 --------------------------------------------------------------------------------
 Bonjour,

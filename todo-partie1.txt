@@ -1,0 +1,45 @@
+TODO NIVEAU 3 - PARTIE 1
+
+ETAPE 1 : MOT DE PASSE OUBLIE
+On attend : qu'on ne puisse pas demander le lien sans arret.
+[ ] (M) Limiter a 3 demandes en 15 minutes pour une adresse
+
+
+ETAPE 2 : VERIFICATION DE L'E-MAIL
+On attend : que l'adresse soit vraiment verifiee, meme quand on la change.
+[ ] (M) Ajouter un bouton "Renvoyer le lien" dans le profil
+[ ] (M) Compte non verifie : il peut regarder, mais pas enregistrer ni modifier
+[ ] (S) Changement d'adresse : remplacer l'adresse seulement apres le clic sur le lien
+[ ] (S) Garder l'ancienne adresse pour se connecter en attendant
+
+
+ETAPE 3 : JOURNAL DES ACTIONS
+On attend : que l'admin voie aussi les connexions ratees.
+[ ] (M) Ecrire les connexions echouees dans le journal (sans le mot de passe)
+
+
+ETAPE 4 : HISTORIQUE DES STATUTS
+On attend : qu'on sache qui a change le statut d'un emprunt, et quand.
+[x] (S) Creer la table : emprunt, ancien statut, nouveau statut, utilisateur, date
+[x] (S) Fiche de l'emprunt : afficher aussi l'ancien et le nouveau statut
+ 
+
+ETAPE 5 : TESTS DE SECURITE
+On attend : que les 6 tests du document soient reussis (5 sur 6 pour l'instant).
+[ ] (M+S) Reussir le test "plusieurs demandes rapprochees" (apres l'etape 1)
+[ ] (M+S) Refaire les 5 autres tests nous-memes
+
+
+ETAPE 6 : JALON
+On attend : un projet propre, pret a montrer.
+[ ] (M+S) Montrer les trois fonctions sans erreur : mot de passe, e-mail, journal
+[ ] (M+S) Faire le commit final et mettre son numero dans le document
+
+
+A REMPLIR DANS LE DOCUMENT
+[ ] (M+S) Usage de l'IA : tout declarer, meme les lignes "Sans IA" a verifier
+[ ] (M+S) Un exemple ou l'IA s'est trompee
+[ ] (M+S) Duree de la seance du 11/12
+[ ] (M+S) Repartition du travail : verifier qui a fait quoi
+[ ] (M+S) Corriger les textes des etapes 2, 3 et 4 qui disent que ce n'est pas fait
+[ ] (M+S) Passer les etapes en "Terminé" avec la date
