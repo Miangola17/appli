@@ -178,3 +178,17 @@ Ce lien expire dans 24 heures.
 
 Cordialement,
 L'equipe de la bibliotheque
+[2026-12-11 09:54:50] TO: mia@gmail.com | SUBJECT: Verification de votre adresse email - Bibliotheque
+--------------------------------------------------------------------------------
+Bonjour,
+
+Merci de vous etre inscrit sur notre bibliotheque.
+
+Pour activer votre compte, veuillez verifier votre adresse email en cliquant sur le lien ci-dessous :
+
+http://localhost:8000/verification-email?token=bb2c5b7cd05760311041eded8cf201ce6fd397a3fcfe415ddef229a78badc973
+
+Ce lien expire dans 24 heures.
+
+Cordialement,
+L'equipe de la bibliotheque

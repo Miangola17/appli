@@ -272,6 +272,33 @@ class AuthController extends BaseController
         $this->redirect(Auth::check() ? '/profil' : '/connexion');
     }
 
+    /** Bouton "Renvoyer le lien" du profil */
+    public function resendVerification(): void
+    {
+        if (!$this->csrfOk('/profil')) {
+            return;
+        }
+        $user = Auth::user();
+        if ((int) $user['email_verifie'] === 1) {
+            Flash::info('Votre adresse est déjà vérifiée.');
+            $this->redirect('/profil');
+            return;
+        }
+        // 1 envoi par minute max
+        $ilYaUneMinute = date('Y-m-d H:i:s', time() - 60);
+        $dejaEnvoye = Db::value("SELECT 1 FROM password_resets WHERE user_id = ? AND type = 'verification' AND created_at > ?", [$user['id'], $ilYaUneMinute]);
+        if ($dejaEnvoye) {
+            Flash::error('Un lien vient déjà d\'être envoyé. Attendez une minute avant de réessayer.');
+            $this->redirect('/profil');
+            return;
+        }
+        // createToken supprime l'ancien lien
+        $token = $this->createToken((int) $user['id'], 'verification', $this->security('verify_token_lifetime'));
+        (new MailService())->sendEmailVerification($user['email'], $token);
+        Flash::success('Un nouveau lien a été envoyé à ' . $user['email'] . '.');
+        $this->redirect('/profil');
+    }
+
     /* ---------- Jetons ---------- */
 
     /** Cree un jeton aleatoire ; seul son hash SHA-256 est stocke en base */
