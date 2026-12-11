@@ -123,6 +123,8 @@ class AuthController extends BaseController
         // Message identique que l'e-mail existe ou non, et que le compte soit actif ou non
         if (!$user || !password_verify($password, $user['password_hash']) || (int) $user['actif'] !== 1) {
             Db::insert('login_attempts', ['email' => $email, 'ip' => $ip, 'date' => Db::now()]);
+            // Jamais le mot de passe essaye, seulement l'adresse
+            AuditLog::log('connexion_echouee', 'user', $user ? (int) $user['id'] : null, ['email' => $email]);
             Form::fail(['email' => $email], [], self::GENERIC_LOGIN_ERROR);
             $this->redirect('/connexion');
             return;

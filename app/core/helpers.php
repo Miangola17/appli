@@ -116,6 +116,7 @@ function action_label(string $action): string
         'retour' => 'Retour',
         'annulation' => 'Annulation',
         'connexion' => 'Connexion',
+        'connexion_echouee' => 'Connexion échouée',
         'deconnexion' => 'Déconnexion',
         'inscription' => 'Inscription',
         'changement_role' => 'Changement de rôle',
