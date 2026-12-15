@@ -2,6 +2,7 @@
 
 namespace app\api\v1;
 
+use app\api\v1\LivrePresenterV1;
 use app\models\Livre;
 use Flight;
 
@@ -10,6 +11,7 @@ class LivreControllerV1
     public static function lister(): void
     {
         $liste = Livre::list();
+        $liste = array_map([LivrePresenterV1::class, 'presenter'], $liste);
         Flight::json($liste);
     }
 
@@ -20,7 +22,7 @@ class LivreControllerV1
             Flight::json(['erreur' => 'Livre non trouvé'], 404);
             return;
         }
-        Flight::json($livre);
+        Flight::json(LivrePresenterV1::presenter($livre));
     }
 
     public static function creer(): void

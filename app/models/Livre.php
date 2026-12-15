@@ -63,6 +63,27 @@ class Livre
         return Db::all($sql, $params);
     }
 
+    /** Compter le nombre total de livres avec filtres */
+    public static function compter(?string $search = null, ?int $categorieId = null): int
+    {
+        $where = ['l.deleted_at IS NULL'];
+        $params = [];
+
+        if ($search !== null && $search !== '') {
+            $where[] = "(l.titre LIKE ? ESCAPE '\\' OR l.auteur LIKE ? ESCAPE '\\' OR l.isbn LIKE ? ESCAPE '\\' OR replace(l.isbn, '-', '') LIKE ? ESCAPE '\\')";
+            $searchLike = "%$search%";
+            array_push($params, $searchLike, $searchLike, $searchLike, '%' . addcslashes(str_replace('-', '', $search), '%_\\') . '%');
+        }
+
+        if ($categorieId) {
+            $where[] = 'l.categorie_id = ?';
+            $params[] = $categorieId;
+        }
+
+        $sql = 'SELECT COUNT(*) FROM livres l WHERE ' . implode(' AND ', $where);
+        return (int) Db::value($sql, $params);
+    }
+
     /** Livres disponibles pour création d'emprunt */
     public static function disponibles(): array
     {
