@@ -31,6 +31,16 @@ class LivreControllerV1
             return;
         }
 
+        $errors = Livre::validate($data);
+        if (!empty($errors)) {
+            $message = '';
+            foreach ($errors as $field => $msg) {
+                $message .= "$field : $msg; ";
+            }
+            Flight::json(['erreur' => trim($message, '; ')], 400);
+            return;
+        }
+
         try {
             $id = Livre::create($data);
             Flight::response()->status(201);
@@ -55,8 +65,18 @@ class LivreControllerV1
             return;
         }
 
+        $empruntes = array_sum(array_column(Livre::empruntsEnCours($id), 'quantite'));
+        $errors = Livre::validate($data, $id, $empruntes);
+        if (!empty($errors)) {
+            $message = '';
+            foreach ($errors as $field => $msg) {
+                $message .= "$field : $msg; ";
+            }
+            Flight::json(['erreur' => trim($message, '; ')], 400);
+            return;
+        }
+
         try {
-            $empruntes = array_sum(array_column(Livre::empruntsEnCours($id), 'quantite'));
             Livre::update($id, $data, $empruntes);
             Flight::json(Livre::find($id));
         } catch (\Exception $e) {
