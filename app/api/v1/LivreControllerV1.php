@@ -3,19 +3,23 @@
 namespace app\api\v1;
 
 use app\models\Livre;
-use flight;
+use Flight;
 
 class LivreControllerV1
 {
     public static function lister(): void
     {
         $liste = Livre::list();
-        flight::json($liste);
+        Flight::json($liste);
     }
 
     public static function lire(int $id): void
     {
-        // TODO : trouver le livre, répondre 200 avec l'objet
-        //        ou 404 s'il n'existe pas (voir partie 3)
+        $livre = Livre::find($id);
+        if (!$livre) {
+            Flight::json(['erreur' => 'Livre non trouvé'], 404);
+            return;
+        }
+        Flight::json($livre);
     }
 }

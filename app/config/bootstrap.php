@@ -77,6 +77,10 @@ $app->before('start', function () use ($app) {
 
 // Page 404 (route inconnue)
 $app->map('notFound', function () use ($app) {
+    if (str_starts_with($app->request()->url, '/api')) {
+        Flight::halt(404, json_encode(['erreur' => 'Route introuvable']));
+        return;
+    }
     $app->response()->status(404);
     View::page('errors/404', ['title' => 'Page introuvable']);
 });
