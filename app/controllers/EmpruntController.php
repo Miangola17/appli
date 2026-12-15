@@ -12,6 +12,7 @@ use app\core\View;
 use app\models\AuditLog;
 use app\models\Emprunt;
 use app\models\EmpruntStatutHistory;
+use app\models\Livre;
 
 /**
  * EmpruntController - emprunts (= commandes) et lignes d'emprunt (= lignes de commande).
@@ -124,7 +125,7 @@ class EmpruntController extends BaseController
             'title' => 'Nouvel emprunt',
             'breadcrumb' => [['Emprunts', ListQuery::backUrl('emprunts', '/emprunts')], ['Nouvel emprunt', null]],
             'adherents' => Db::all('SELECT id, numero_carte, nom, prenom FROM adherents WHERE deleted_at IS NULL ORDER BY nom COLLATE NOCASE, prenom COLLATE NOCASE'),
-            'livres' => Db::all('SELECT l.id, l.titre, l.auteur, l.nb_disponibles FROM livres l WHERE l.deleted_at IS NULL AND l.nb_disponibles > 0 ORDER BY l.titre COLLATE NOCASE'),
+            'livres' => Livre::disponibles(),
             'defaults' => [
                 'adherent_id' => $adherentId,
                 'livres' => $livreId ? [$livreId] : [],
@@ -184,7 +185,7 @@ class EmpruntController extends BaseController
             $v->addError('lignes', 'Un emprunt contient au maximum ' . self::MAX_LIGNES . ' livres différents.');
         } else {
             $ids = array_keys($lignes);
-            $stock = Db::all('SELECT id, titre, nb_disponibles FROM livres WHERE deleted_at IS NULL AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids);
+            $stock = Db::all('SELECT id, titre, nb_disponibles FROM livres WHERE deleted_at IS NULL AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids); // TODO: pourrait être déplacé dans Livre::checkStock(array $ids)
             $stock = array_column($stock, null, 'id');
             foreach ($lignes as $livreId => $q) {
                 if (!isset($stock[$livreId])) {
