@@ -19,8 +19,8 @@
 | 3 | Codes HTTP et erreurs JSON | Fait | 20 | 48e160d |
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | Fait | 15 | da3d4c3
-| 6 | Pourquoi versionner (exercice) | Fait | 10 | -
-| 7 | Version 2 | À faire | | |
+| 6 | Pourquoi versionner (exercice) | Fait | 10 | e1d5e04
+| 7 | Version 2 | Fait | 25| c10ba39
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -72,7 +72,8 @@ Content-Type: application/json
 ### Partie 7 — Liste v2 avec pagination et filtre
 
 ```
-(commande + réponse)
+curl -s "http://localhost:8000/api/v2/livres?page=1&limite=5"
+{"data":[{"id":1,"isbn":"978-2-07-041321-0","titre":"Dune","auteurs":["Frank Herbert"],"editeur":null,"annee":1965,"categorie_id":1,"stock":{"total":2,"disponibles":2},"date_creation":"2026-12-07 15:02:31"},...],"meta":{"page":1,"limite":5,"total":52}}
 ```
 
 ### Partie 8 — En-têtes de dépréciation sur la v1
@@ -104,12 +105,15 @@ Quand la table est vide, l'API renvoie `[]` (un tableau vide). C'est du JSON val
 
 **Partie 7 — Pourquoi n'est-il pas nécessaire de dupliquer le SQL entre la v1 et la v2 ?**
 
+Parce que le modèle renvoie toujours les mêmes données brutes de la base. Les présentateurs v1 et v2 transforment ces données dans leur format spécifique, donc le SQL n'est écrit qu'une seule fois dans le modèle.
 
 **Partie 7 — Où modifier le code si une nouvelle règle de validation apparaît ? Combien de fichiers sont concernés ?**
 
-
+Seulement dans le modèle `Livre::validate()`. Un seul fichier est concerné car la validation est partagée entre le formulaire web et les deux versions de l'API.
 
 **Partie 7 — Quel changement du cahier aurait pu être ajouté à la v1 sans la casser ? Pourquoi ne l'a-t-on pas fait ?**
+
+Ajouter le champ `editeur` dans la réponse v1. C'est compatible car les clients qui ne l'utilisent pas l'ignorent. On ne l'a pas fait pour montrer la nécessité du versionnement sur un changement cassant.
 
 
 ---
@@ -118,12 +122,12 @@ Quand la table est vide, l'API renvoie `[]` (un tableau vide). C'est du JSON val
 
 | Appel testé | Réponse identique avant/après la v2 ? (oui/non) | Si non, correction apportée |
 |-------------|-----------------------------------------------|-----------------------------|
-| Liste | | |
-| Un élément | | |
-| Élément inexistant (404) | | |
-| Création | | |
-| Validation (400) | | |
-| Suppression | | |
+| Liste | oui | |
+| Un élément | oui | |
+| Élément inexistant (404) | oui | |
+| Création | oui | |
+| Validation (400) | oui | |
+| Suppression | oui | |
 
 ---
 
@@ -170,5 +174,3 @@ L'IA a proposé d'utiliser `Flight::json()->send()` dans le gestionnaire `notFou
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
 Implémenter l'authentification pour sécuriser les routes d'écriture (POST, PUT, DELETE) de l'API.
-
-
