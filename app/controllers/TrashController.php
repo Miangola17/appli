@@ -7,6 +7,8 @@ use app\core\Db;
 use app\core\Flash;
 use app\core\ListQuery;
 use app\models\AuditLog;
+use app\models\Categorie;
+use app\models\Livre;
 
 /**
  * TrashController - corbeille : elements supprimes logiquement (deleted_at rempli).
@@ -68,10 +70,13 @@ class TrashController extends BaseController
             return;
         }
         // Un livre ne revient pas dans une categorie supprimee
-        if ($type === 'livre' && $item['categorie_id'] && Db::value('SELECT deleted_at FROM categories WHERE id = ?', [$item['categorie_id']])) {
-            Flash::error('Restaurez d\'abord la catégorie de ce livre.');
-            $this->redirect($this->safeReferer('/corbeille'));
-            return;
+        if ($type === 'livre' && $item['categorie_id']) {
+            $categorie = Db::one('SELECT deleted_at FROM categories WHERE id = ?', [$item['categorie_id']]);
+            if ($categorie && $categorie['deleted_at']) {
+                Flash::error('Restaurez d\'abord la catégorie de ce livre.');
+                $this->redirect($this->safeReferer('/corbeille'));
+                return;
+            }
         }
         if ($type === 'emprunt' && Db::value('SELECT deleted_at FROM adherents WHERE id = ?', [$item['adherent_id']])) {
             Flash::error('Restaurez d\'abord l\'adhérent de cet emprunt.');
