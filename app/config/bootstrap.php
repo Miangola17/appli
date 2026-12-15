@@ -106,4 +106,9 @@ foreach (glob($rootDir . $ds . 'app' . $ds . 'routes' . $ds . '*.php') as $route
     require $routeFile;
 }
 
+// Chargement des routes API
+if (file_exists($rootDir . $ds . 'app' . $ds . 'api' . $ds . 'routes.php')) {
+    require $rootDir . $ds . 'app' . $ds . 'api' . $ds . 'routes.php';
+}
+
 $app->start();
