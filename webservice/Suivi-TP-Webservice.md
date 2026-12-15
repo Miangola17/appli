@@ -20,7 +20,7 @@
 | 4 | POST, PUT, DELETE | À faire | | |
 | 5 | Validation et format d'erreur v1 | Fait | 15 | da3d4c3
 | 6 | Pourquoi versionner (exercice) | Fait | 10 | e1d5e04
-| 7 | Version 2 | Fait | 25| c10ba39
+| 7 | Version 2 | Fait | 25 | c10ba39
 | 8 | Dépréciation de la v1 | À faire | | |
 | 9 | Documentation | À faire | | |
 | 10 | Facultatif | À faire | | |
@@ -174,3 +174,5 @@ L'IA a proposé d'utiliser `Flight::json()->send()` dans le gestionnaire `notFou
 **Une chose à améliorer dans votre API si vous aviez deux heures de plus :**
 
 Implémenter l'authentification pour sécuriser les routes d'écriture (POST, PUT, DELETE) de l'API.
+
+
